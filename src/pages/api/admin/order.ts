@@ -4,7 +4,7 @@ import { db } from '../../../lib/supabase';
 import { requireAdmin } from '../../../lib/admin-auth';
 import { sendMail } from '../../../lib/mail';
 import { trackingUrl, carrierLabel } from '../../../lib/tracking';
-import { orderShippedHtml, orderRefundedHtml, orderPackingHtml } from '../../../lib/email-templates';
+import { htmlToText, orderShippedHtml, orderRefundedHtml, orderPackingHtml } from '../../../lib/email-templates';
 import { clearCatalogCache } from '../../../lib/catalog';
 import { BANK_PROVIDER } from '../../../lib/bank-transfer';
 import { sendGa4Refund, ga4MpConfigured } from '../../../lib/ga4-mp';
@@ -56,7 +56,7 @@ const ALLOWED: Record<string, { from: string[]; to?: string }> = {
   update: { from: ['pending_payment', 'paid', 'packing', 'on_hold', 'shipped', 'completed', 'cancelled'] },
 };
 const BULK = ['pack', 'complete', 'hold', 'unhold', 'cancel'];
-const ORDER_COLS = 'id,number,email,status,total,currency,shipping_method,shipping_point,shipping_address,wants_invoice,source,customers(first_name)';
+const ORDER_COLS = 'id,number,email,status,total,currency,shipping_method,shipping_point,shipping_address,wants_invoice,source,lang,customers(first_name)';
 
 type Ctx = { env: Env; sb: ReturnType<typeof db>; admin: string; origin: string; locals?: unknown };
 type Result = { ok: true; warning?: string } | { ok: false; status: number; error: string };
@@ -88,14 +88,17 @@ async function transition(ctx: Ctx, order: any, action: string, o: { notify?: bo
     await later(ctx.locals, pushToIfirma(env, sb, order.id, { by: admin }).catch((e) => console.error('ifirma: ' + (e instanceof Error ? e.message : String(e)))));
   }
 
+  // Język zamówienia: maile do klienta po angielsku dla zamówień ze strony /en/
+  const mlang: 'pl' | 'en' = order.lang === 'en' ? 'en' : 'pl';
   if (action === 'ship' && o.notify !== false) {
     try {
+      const shipHtml = orderShippedHtml({ site: await getSite(env, mlang), origin, lang: mlang, number: order.number, carrier: carrierLabel(carrier), tracking, trackingUrl: trackingUrl(carrier, tracking) });
       await sendMail(env, {
         to: order.email,
-        subject: `Zamówienie nr ${order.number} zostało wysłane - Can-C`,
+        subject: mlang === 'en' ? `Order no. ${order.number} has been dispatched - Can-C` : `Zamówienie nr ${order.number} zostało wysłane - Can-C`,
         replyTo: env.CONTACT_TO?.split(',')[0]?.trim(),
-        html: orderShippedHtml({ site: await getSite(env), origin, number: order.number, carrier: carrierLabel(carrier), tracking, trackingUrl: trackingUrl(carrier, tracking) }),
-        text: [
+        html: shipHtml,
+        text: mlang === 'en' ? htmlToText(shipHtml) : [
           'Dzień dobry,', '',
           `Twoje zamówienie nr ${order.number} zostało nadane (${carrier === 'dpd' ? 'kurier' : 'InPost'}).`,
           `Numer przesyłki: ${tracking}`,
@@ -115,15 +118,16 @@ async function transition(ctx: Ctx, order: any, action: string, o: { notify?: bo
       const items = await sb.select<{ name: string; qty: number; total: number }>(`order_items?select=name,qty,total&order_id=eq.${order.id}`);
       const a = order.shipping_address || {};
       const delivery = order.shipping_method === 'inpost_locker'
-        ? `Paczkomat InPost ${order.shipping_point || ''}${a.point_name ? ` (${a.point_name})` : ''}`
-        : `Kurier: ${[a.street, `${a.postcode || ''} ${a.city || ''}`.trim()].filter(Boolean).join(', ')}`;
+        ? `${mlang === 'en' ? 'InPost Parcel Locker' : 'Paczkomat InPost'} ${order.shipping_point || ''}${a.point_name ? ` (${a.point_name})` : ''}`
+        : `${mlang === 'en' ? 'Courier' : 'Kurier'}: ${[a.street, `${a.postcode || ''} ${a.city || ''}`.trim()].filter(Boolean).join(', ')}`;
       const firstName = order.customers?.first_name || null;
+      const packHtml = orderPackingHtml({ site: await getSite(env, mlang), origin, lang: mlang, number: order.number, firstName, items, delivery, message });
       await sendMail(env, {
         to: order.email,
-        subject: `Kompletujemy zamówienie nr ${order.number} - Can-C`,
+        subject: mlang === 'en' ? `We are packing order no. ${order.number} - Can-C` : `Kompletujemy zamówienie nr ${order.number} - Can-C`,
         replyTo: env.CONTACT_TO?.split(',')[0]?.trim(),
-        html: orderPackingHtml({ site: await getSite(env), origin, number: order.number, firstName, items, delivery, message }),
-        text: [
+        html: packHtml,
+        text: mlang === 'en' ? htmlToText(packHtml) : [
           firstName ? `Dzień dobry ${firstName},` : 'Dzień dobry,', '',
           `zamówienie nr ${order.number} jest właśnie przygotowywane do wysyłki.`,
           'Gdy paczka zostanie nadana, wyślemy numer przesyłki.',
@@ -308,17 +312,21 @@ export const POST: APIRoute = async ({ request, locals }) => {
         catch (e) { console.error('Zwrot - stan magazynowy: ' + (e instanceof Error ? e.message : String(e))); warnings.push('Nie udało się przywrócić stanów magazynowych (czy uruchomiono 018_zwroty.sql?).'); }
       }
       if (b.notify !== false) {
-        const method = full.payment_provider === BANK_PROVIDER ? 'przelewem na konto, z którego otrzymaliśmy wpłatę'
+        const rlang: 'pl' | 'en' = order.lang === 'en' ? 'en' : 'pl';
+        const method = rlang === 'en'
+          ? (full.payment_provider === BANK_PROVIDER ? 'by transfer to the account the payment came from' : full.payment_provider === 'przelewy24' ? 'using the same payment method (via Przelewy24)' : 'using the same payment method')
+          : full.payment_provider === BANK_PROVIDER ? 'przelewem na konto, z którego otrzymaliśmy wpłatę'
           : full.payment_provider === 'przelewy24' ? 'tą samą metodą, którą zapłacono (przez Przelewy24)' : 'tą samą metodą, którą zapłacono';
         const firstName = full.customers?.first_name || null;
         const kwota = (amount / 100).toFixed(2).replace('.', ',') + ' zł';
+        const refHtml = orderRefundedHtml({ site: await getSite(env, rlang), origin: new URL(request.url).origin, lang: rlang, number: order.number, firstName, amount, total: order.total, method, note: message });
         try {
           await sendMail(env, {
             to: order.email,
-            subject: `Zwrot środków - zamówienie nr ${order.number} - Can-C`,
+            subject: rlang === 'en' ? `Refund - order no. ${order.number} - Can-C` : `Zwrot środków - zamówienie nr ${order.number} - Can-C`,
             replyTo: env.CONTACT_TO?.split(',')[0]?.trim(),
-            html: orderRefundedHtml({ site: await getSite(env), origin: new URL(request.url).origin, number: order.number, firstName, amount, total: order.total, method, note: message }),
-            text: [
+            html: refHtml,
+            text: rlang === 'en' ? htmlToText(refHtml) : [
               firstName ? `Dzień dobry ${firstName},` : 'Dzień dobry,',
               '',
               `${amount < order.total ? 'zleciliśmy częściowy zwrot' : 'zleciliśmy zwrot'} pieniędzy za zamówienie nr ${order.number}.`,

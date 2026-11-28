@@ -4,7 +4,7 @@ import { db } from '../../../../../lib/supabase';
 import { authorized } from '../../../../../lib/furgonetka';
 import { sendMail } from '../../../../../lib/mail';
 import { trackingUrl, carrierLabel } from '../../../../../lib/tracking';
-import { orderShippedHtml } from '../../../../../lib/email-templates';
+import { orderShippedHtml, htmlToText } from '../../../../../lib/email-templates';
 import { getSite } from '../../../../../lib/site-settings';
 import { pushToIfirma, ifirmaEnabled } from '../../../../../lib/ifirma';
 import { later } from '../../../../../lib/background';
@@ -26,7 +26,7 @@ export const POST: APIRoute = async ({ request, params, locals }) => {
 
   try {
     const sb = db(env);
-    const [order] = await sb.select<any>(`orders?select=id,number,email,status,tracking_number&number=eq.${number}`);
+    const [order] = await sb.select<any>(`orders?select=id,number,email,status,tracking_number,lang&number=eq.${number}`);
     if (!order) return json(404, { error: 'Not found' });
 
     await sb.insert('order_events', { order_id: order.id, type: 'furgonetka_tracking', data: { tracking, carrier } }, 'id');
@@ -43,12 +43,15 @@ export const POST: APIRoute = async ({ request, params, locals }) => {
     }
 
     try {
+      // Język zamówienia: mail po angielsku dla zamówień ze strony /en/
+      const mlang: 'pl' | 'en' = order.lang === 'en' ? 'en' : 'pl';
+      const shipHtml = orderShippedHtml({ site: await getSite(env, mlang), origin: new URL(request.url).origin, lang: mlang, number: order.number, carrier: carrierLabel(carrier), tracking, trackingUrl: trackingUrl(carrier, tracking) });
       await sendMail(env, {
         to: order.email,
-        subject: `Zamówienie nr ${order.number} zostało wysłane - Can-C`,
+        subject: mlang === 'en' ? `Order no. ${order.number} has been dispatched - Can-C` : `Zamówienie nr ${order.number} zostało wysłane - Can-C`,
         replyTo: env.CONTACT_TO?.split(',')[0]?.trim(),
-        html: orderShippedHtml({ site: await getSite(env), origin: new URL(request.url).origin, number: order.number, carrier: carrierLabel(carrier), tracking, trackingUrl: trackingUrl(carrier, tracking) }),
-        text: [
+        html: shipHtml,
+        text: mlang === 'en' ? htmlToText(shipHtml) : [
           'Dzień dobry,', '',
           `Twoje zamówienie nr ${order.number} zostało nadane (${carrierLabel(carrier)}).`,
           `Numer przesyłki: ${tracking}`,

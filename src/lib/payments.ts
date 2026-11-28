@@ -5,7 +5,7 @@ import type { db } from './supabase';
 import { verifyTransaction, type p24Config } from './p24';
 import { sendMail, zl } from './mail';
 import { getSite } from './site-settings';
-import { orderConfirmationHtml } from './email-templates';
+import { orderConfirmationHtml, htmlToText } from './email-templates';
 import { sendGa4Purchase, shouldSendServerPurchase } from './ga4-mp';
 import { pushToIfirma, ifirmaEnabled } from './ifirma';
 import { later } from './background';
@@ -42,6 +42,9 @@ export async function finalizePayment(
 
   // ---------- E-maile (błąd wysyłki nie cofa płatności; każdy mail wysyłany niezależnie) ----------
   const errMsg = (e: unknown) => (e instanceof Error ? e.message : String(e));
+  // Język zamówienia (strona /en/): mail po angielsku
+  const [lo] = await sb.select<{ lang: string }>(`orders?select=lang&id=eq.${order.id}`).catch(() => [] as { lang: string }[]);
+  const lang: 'pl' | 'en' = lo?.lang === 'en' ? 'en' : 'pl';
   let lines = '', delivery = '';
   let itemRows: { name: string; qty: number; total: number }[] = [];
   try {
@@ -49,19 +52,20 @@ export async function finalizePayment(
     itemRows = items;
     lines = items.map((i) => `• ${i.name} × ${i.qty} - ${zl(i.total)}`).join('\n');
     delivery = order.shipping_method === 'inpost_locker'
-      ? `Paczkomat InPost ${order.shipping_point}`
-      : `Kurier: ${order.shipping_address?.street}, ${order.shipping_address?.postcode} ${order.shipping_address?.city}`;
+      ? (lang === 'en' ? `InPost Parcel Locker ${order.shipping_point}` : `Paczkomat InPost ${order.shipping_point}`)
+      : `${lang === 'en' ? 'Courier' : 'Kurier'}: ${order.shipping_address?.street}, ${order.shipping_address?.postcode} ${order.shipping_address?.city}`;
   } catch (e) { console.error('Dane do e-maila: ' + errMsg(e)); }
   const origin = opts.origin;
-  const site = await getSite(env);
+  const site = await getSite(env, lang);
 
+  const confHtml = orderConfirmationHtml({ site, origin, lang, number: order.number, total: order.total, items: itemRows, delivery, invoice: Boolean(order.wants_invoice), pointName: order.shipping_address?.point_name });
   try {
     await sendMail(env, {
       to: order.email,
-      subject: `Potwierdzenie zamówienia nr ${order.number} - Can-C`,
-      html: orderConfirmationHtml({ site, origin, number: order.number, total: order.total, items: itemRows, delivery, invoice: Boolean(order.wants_invoice), pointName: order.shipping_address?.point_name }),
+      subject: lang === 'en' ? `Order confirmation no. ${order.number} - Can-C` : `Potwierdzenie zamówienia nr ${order.number} - Can-C`,
+      html: confHtml,
       replyTo: env.CONTACT_TO?.split(',')[0]?.trim(),
-      text: [
+      text: lang === 'en' ? htmlToText(confHtml) : [
         'Dziękujemy za zamówienie!', '',
         `Numer zamówienia: ${order.number}`,
         `Płatność: przyjęta (${zl(order.total)})`, '',

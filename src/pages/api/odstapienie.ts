@@ -3,7 +3,7 @@ import { getEnv, json } from '../../lib/env';
 import { db } from '../../lib/supabase';
 import { sendMail } from '../../lib/mail';
 import { getSite } from '../../lib/site-settings';
-import { withdrawalConfirmHtml } from '../../lib/email-templates';
+import { withdrawalConfirmHtml, htmlToText } from '../../lib/email-templates';
 
 export const prerender = false;
 
@@ -42,14 +42,17 @@ export const POST: APIRoute = async ({ request, locals }) => {
     const receivedAt = new Date();
     await sb.insert('order_events', { order_id: order.id, type: 'withdrawal', data: { name, scope, items: scope === 'part' ? items : 'całe zamówienie', note } }, 'id');
 
-    const when = receivedAt.toLocaleString('pl-PL', { timeZone: 'Europe/Warsaw' });
-    const scopeText = scope === 'part' ? `część zamówienia: ${items}` : 'całe zamówienie';
+    // Formularz wysłany ze strony angielskiej (Referer /en/...) - potwierdzenie po angielsku
+    const wlang: 'pl' | 'en' = /^https?:\/\/[^/]+\/en(\/|$)/.test(request.headers.get('referer') || '') ? 'en' : 'pl';
+    const when = receivedAt.toLocaleString(wlang === 'en' ? 'en-GB' : 'pl-PL', { timeZone: 'Europe/Warsaw' });
+    const scopeText = wlang === 'en' ? (scope === 'part' ? `part of the order: ${items}` : 'the whole order') : scope === 'part' ? `część zamówienia: ${items}` : 'całe zamówienie';
+    const wHtml = withdrawalConfirmHtml({ site: wlang === 'en' ? await getSite(env, 'en') : site, origin: new URL(request.url).origin, lang: wlang, name, number: order.number, when, scopeText, note });
     await sendMail(env, {
       to: email,
       replyTo: env.CONTACT_TO?.split(',')[0]?.trim(),
-      subject: `Potwierdzenie odstąpienia od umowy - zamówienie nr ${order.number}`,
-      html: withdrawalConfirmHtml({ site, origin: new URL(request.url).origin, name, number: order.number, when, scopeText, note }),
-      text: [
+      subject: wlang === 'en' ? `Withdrawal confirmation - order no. ${order.number}` : `Potwierdzenie odstąpienia od umowy - zamówienie nr ${order.number}`,
+      html: wHtml,
+      text: wlang === 'en' ? htmlToText(wHtml) : [
         `Dzień dobry ${name},`, '',
         `potwierdzamy otrzymanie oświadczenia o odstąpieniu od umowy sprzedaży (zamówienie nr ${order.number}).`,
         `Data i godzina otrzymania: ${when}`,

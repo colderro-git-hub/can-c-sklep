@@ -3,9 +3,9 @@
 import type { Env } from './env';
 import { db } from './supabase';
 import { sendMail } from './mail';
-import { getSite } from './site-settings';
 import { signToken, unsubscribeUrl } from './automations';
-import { reviewRequestHtml } from './email-templates';
+import { reviewRequestHtml, htmlToText } from './email-templates';
+import { getSite } from './site-settings';
 
 export const REVIEW_REQUEST_DEFAULTS = {
   enabled: false,     // wyłączony, dopóki nie włączysz w panelu
@@ -39,7 +39,7 @@ export async function findReviewCandidates(env: Env, s: ReviewRequestSettings) {
   const to = new Date(Date.now() - s.daysAfter * 864e5).toISOString();
   const from = new Date(Date.now() - (s.daysAfter + 14) * 864e5).toISOString();
   const rows = await sb.select<Cand>(
-    `orders?select=id,number,email,customer_id,shipped_at,customers(first_name,marketing_consent),order_items(product_id,name)` +
+    `orders?select=id,number,email,customer_id,shipped_at,lang,customers(first_name,marketing_consent),order_items(product_id,name)` +
       `&status=in.(shipped,completed)&source=in.(shop,admin)&customer_id=not.is.null` +
       `&shipped_at=gte.${encodeURIComponent(from)}&shipped_at=lte.${encodeURIComponent(to)}&order=shipped_at.asc&limit=500`,
   );
@@ -74,17 +74,20 @@ export async function runReviewRequests(env: Env, origin: string, opts: { force?
       if (!reserved) continue;
       const items = await Promise.all(o.order_items.map(async (i) => {
         const t = await reviewToken(env, o.id, i.product_id!);
-        return { name: i.name, links: [1, 2, 3, 4, 5].map((n) => `${origin}/produkt/${i.product_id}/?o=${o.id}&t=${t}&ocena=${n}#opinia`) };
+        return { name: i.name, links: [1, 2, 3, 4, 5].map((n) => `${origin}${(o as any).lang === 'en' ? '/en/product/' : '/produkt/'}${i.product_id}/?o=${o.id}&t=${t}&ocena=${n}#opinia`) };
       }));
       const unsub = o.customers?.marketing_consent ? await unsubscribeUrl(env, origin, o.customer_id) : undefined;
       const firstName = o.customers?.first_name || null;
+      // Język zamówienia: prośba o opinię po angielsku dla zamówień ze strony /en/
+      const mlang: 'pl' | 'en' = (o as any).lang === 'en' ? 'en' : 'pl';
+      const rvHtml = reviewRequestHtml({ site: mlang === 'en' ? await getSite(env, 'en') : site, origin, lang: mlang, firstName, number: o.number, items, unsubscribe: unsub });
       await sendMail(env, {
         to: o.email,
         replyTo: env.CONTACT_TO?.split(',')[0]?.trim(),
-        subject: 'Jak sprawdzają się krople Can-C? Oceń zakup',
+        subject: mlang === 'en' ? 'How are your Can-C drops working? Rate your purchase' : 'Jak sprawdzają się krople Can-C? Oceń zakup',
         ...(unsub ? { headers: { 'List-Unsubscribe': `<${unsub}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' } } : {}),
-        html: reviewRequestHtml({ site, origin, firstName, number: o.number, items, unsubscribe: unsub }),
-        text: [
+        html: rvHtml,
+        text: mlang === 'en' ? htmlToText(rvHtml) : [
           firstName ? `Dzień dobry ${firstName},` : 'Dzień dobry,', '',
           `dziękujemy za zamówienie nr ${o.number}. Jeśli masz chwilę, oceń produkty - opinie osób, które naprawdę kupiły, najbardziej pomagają innym.`, '',
           ...items.map((i) => `${i.name}: ${i.links[4].replace(/&ocena=5/, '')}`), '',

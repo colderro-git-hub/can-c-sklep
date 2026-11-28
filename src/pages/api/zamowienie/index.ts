@@ -6,7 +6,7 @@ import { p24Config, registerTransaction, registerTransactionToken, blikChargeByC
 import { BANK_PROVIDER, BANK_ACCOUNT, BANK_INFO_TEXT, bankTitle } from '../../../lib/bank-transfer';
 import { sendMail } from '../../../lib/mail';
 import { getSite } from '../../../lib/site-settings';
-import { orderConfirmationBankHtml } from '../../../lib/email-templates';
+import { orderConfirmationBankHtml, htmlToText } from '../../../lib/email-templates';
 import { checkCode, normalizeCode } from '../../../lib/discounts';
 import { getPromotions, findCodePromotion } from '../../../lib/promotions-db';
 import { promoActive } from '../../../lib/promotions';
@@ -167,14 +167,14 @@ export const POST: APIRoute = async ({ request, locals, clientAddress }) => {
       // Przelew bankowy: zamówienie od razu w statusie „czeka na płatność", bez rejestracji w P24.
       // Wyślij mail z danymi do przelewu (jak mail potwierdzenia, ale z numerem konta zamiast przycisku płać).
       try {
-        const site = await getSite(env);
-        const delivery = method === 'inpost_locker' ? `InPost Paczkomat ${locker}` : `Kurier, ${addr.street}, ${addr.postcode} ${addr.city}`;
+        const site = await getSite(env, orderLang);
+        const delivery = method === 'inpost_locker' ? `${orderLang === 'en' ? 'InPost Parcel Locker' : 'InPost Paczkomat'} ${locker}` : `${orderLang === 'en' ? 'Courier' : 'Kurier'}, ${addr.street}, ${addr.postcode} ${addr.city}`;
         const itemRows = priced.items.map((i) => ({ name: i.name, qty: i.qty, total: i.total }));
-        const mailHtml = orderConfirmationBankHtml({ site, origin: self.origin, number: order.number, total, items: itemRows, delivery, invoice: wantsInvoice, pointName: undefined, bankAccount: BANK_ACCOUNT, bankTitle: bankTitle(order.number) });
+        const mailHtml = orderConfirmationBankHtml({ site, origin: self.origin, lang: orderLang, number: order.number, total, items: itemRows, delivery, invoice: wantsInvoice, pointName: undefined, bankAccount: BANK_ACCOUNT, bankTitle: bankTitle(order.number) });
         await sendMail(env, {
           to: email,
-          subject: `Zamówienie nr ${order.number} - dane do przelewu`,
-          text: `Dziękujemy za zamówienie nr ${order.number}.
+          subject: orderLang === 'en' ? `Order no. ${order.number} - bank transfer details` : `Zamówienie nr ${order.number} - dane do przelewu`,
+          text: orderLang === 'en' ? htmlToText(mailHtml) : `Dziękujemy za zamówienie nr ${order.number}.
 
 Tytuł przelewu: ${bankTitle(order.number)}
 Kwota: ${(total / 100).toFixed(2).replace('.', ',')} zł

@@ -3,7 +3,9 @@ import type { Env } from './env';
 import { db } from './supabase';
 import { sendMail } from './mail';
 import { getSite } from './site-settings';
-import { treatmentReminderHtml } from './email-templates';
+import { treatmentReminderHtml, htmlToText } from './email-templates';
+// Język ostatniego zamówienia (ustalany przy wyszukiwaniu kandydatów)
+const LANG_BY_ORDER = new Map<string, 'pl' | 'en'>();
 
 export const AUTOMATION_DEFAULTS = {
   enabled: false,          // automat wyłączony, dopóki nie włączysz go w panelu
@@ -49,11 +51,13 @@ export async function findCandidates(env: Env, s: AutomationSettings) {
   if (!rows.length) return [];
   // Ostatnie opłacone zamówienie każdego kandydata i czy przypomnienie już wysłano
   const ids = rows.map((r) => r.id).join(',');
-  const lastOrders = await sb.select<{ id: string; customer_id: string; created_at: string }>(
-    `orders?select=id,customer_id,created_at&customer_id=in.(${ids})&status=in.(paid,packing,shipped,completed)&order=created_at.desc&limit=2000`,
+  const lastOrders = await sb.select<{ id: string; customer_id: string; created_at: string; lang?: string }>(
+    `orders?select=id,customer_id,created_at,lang&customer_id=in.(${ids})&status=in.(paid,packing,shipped,completed)&order=created_at.desc&limit=2000`,
   );
   const lastByCustomer = new Map<string, string>();
   for (const o of lastOrders) if (!lastByCustomer.has(o.customer_id)) lastByCustomer.set(o.customer_id, o.id);
+  // Język przypomnienia = język ostatniego zamówienia klienta
+  for (const o of lastOrders) if (!LANG_BY_ORDER.has(o.id)) LANG_BY_ORDER.set(o.id, o.lang === 'en' ? 'en' : 'pl');
   const sent = await sb.select<{ customer_id: string; order_id: string }>(`reminders?select=customer_id,order_id&customer_id=in.(${ids})&kind=eq.treatment`);
   const sentSet = new Set(sent.map((r) => `${r.customer_id}:${r.order_id}`));
   return rows
@@ -98,14 +102,16 @@ export async function runTreatmentReminders(env: Env, origin: string, opts: { fo
       const merged = new Map<string, number>();
       for (const i of lastItems) if (i.product_id) merged.set(i.product_id, (merged.get(i.product_id) ?? 0) + i.qty);
       if (!merged.size) merged.set('krople-can-c', c.last_order_packs >= 4 ? 4 : 2);
-      const reorderUrl = `${origin}/koszyk/?dodaj=${[...merged].map(([slug, q]) => `${slug}:${q}`).join(',')}${code ? `&kod=${code}` : ''}&utm_source=przypomnienie&utm_medium=email&utm_campaign=koniec-kuracji`;
+      const mlang: 'pl' | 'en' = LANG_BY_ORDER.get(c.order_id) ?? 'pl';
+      const reorderUrl = `${origin}${mlang === 'en' ? '/en/cart/' : '/koszyk/'}?dodaj=${[...merged].map(([slug, q]) => `${slug}:${q}`).join(',')}${code ? `&kod=${code}` : ''}&utm_source=przypomnienie&utm_medium=email&utm_campaign=koniec-kuracji`;
+      const remHtml = treatmentReminderHtml({ site: mlang === 'en' ? await getSite(env, 'en') : site, origin, lang: mlang, firstName: c.first_name, days, packs: c.last_order_packs, code, pct: s.regularCodePercent, validDays: s.codeValidDays, orderUrl: reorderUrl, unsubscribe: unsub });
       await sendMail(env, {
         to: c.email,
         replyTo: env.CONTACT_TO?.split(',')[0]?.trim(),
-        subject: days > 0 ? `Kończy Ci się zapas kropli Can-C` : `Czas na kolejne opakowanie kropli Can-C`,
+        subject: mlang === 'en' ? (days > 0 ? 'Your supply of Can-C drops is running low' : 'Time for another pack of Can-C drops') : days > 0 ? `Kończy Ci się zapas kropli Can-C` : `Czas na kolejne opakowanie kropli Can-C`,
         headers: { 'List-Unsubscribe': `<${unsub}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' },
-        html: treatmentReminderHtml({ site, origin, firstName: c.first_name, days, packs: c.last_order_packs, code, pct: s.regularCodePercent, validDays: s.codeValidDays, orderUrl: reorderUrl, unsubscribe: unsub }),
-        text: [
+        html: remHtml,
+        text: mlang === 'en' ? htmlToText(remHtml) : [
           `Dzień dobry${c.first_name ? ` ${c.first_name}` : ''},`, '',
           days > 0
             ? `według naszych wyliczeń zapas kropli z ostatniego zamówienia (${c.last_order_packs} op.) skończy się za około ${days} ${days === 1 ? 'dzień' : 'dni'}.`

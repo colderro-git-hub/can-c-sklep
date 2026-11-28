@@ -201,7 +201,8 @@ const L = (x: string) => hrefL(lang, x);
   async function sendLink() {
     const { error } = await sb().auth.signInWithOtp({
       email,
-      options: { emailRedirectTo: `${location.origin}/konto/`, shouldCreateUser: true },
+      // Link z maila wraca na konto w tym samym języku (strona /en/ = /en/account/)
+      options: { emailRedirectTo: `${location.origin}${LANG === 'en' ? '/en/account/' : '/konto/'}`, shouldCreateUser: true },
     });
     if (error) throw error;
   }

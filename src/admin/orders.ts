@@ -24,7 +24,7 @@ export async function loadOrders() {
     tbody.innerHTML = d.rows.length ? d.rows.map((o: Order) => `
       <tr data-id="${o.id}" tabindex="0" class="${selected.has(o.id) ? 'is-sel' : ''}">
         <td class="cb" data-stop><input type="checkbox" data-sel="${o.id}" ${selected.has(o.id) ? 'checked' : ''} aria-label="Zaznacz zamówienie ${o.number}" /></td>
-        <td class="nowrap"><strong>${o.number}</strong>${o.source === 'woocommerce' ? '<span class="wc">WC</span>' : ''}</td>
+        <td class="nowrap"><strong>${o.number}</strong>${o.source === 'woocommerce' ? '<span class="wc">WC</span>' : ''}${o.lang === 'en' ? '<span class="wc" title="Zamówienie ze strony angielskiej">EN</span>' : ''}</td>
         <td class="nowrap">${date(o.created_at)}</td>
         <td><strong>${esc(o.shipping_address?.name || '-')}</strong><br>${esc(o.email)}</td>
         <td>${o.order_items.map((i: any) => `${esc(i.name)} <span class="muted">× ${i.qty}</span>`).join('<br>')}</td>
@@ -110,7 +110,7 @@ export async function openOrder(id: string, push = true) {
   body.innerHTML = '<p class="muted">Ładowanie…</p>';
   try {
     const { order: o, events } = await api(`/api/admin/order?id=${id}`);
-    $('[data-d-title]').textContent = `Zamówienie ${o.number}`;
+    $('[data-d-title]').textContent = `Zamówienie ${o.number}${o.lang === 'en' ? ' · EN' : ''}`; // EN = złożone na stronie angielskiej (maile po angielsku)
     const a = o.shipping_address || {};
     const wc = o.source === 'woocommerce';
     const can = (from: string[]) => !wc && from.includes(o.status);

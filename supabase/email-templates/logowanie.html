@@ -1,5 +1,6 @@
 <!-- Supabase → Authentication → Emails → Templates: „Magic Link” ORAZ „Confirm signup”
-     Temat: Twój kod logowania do Can-C: {{ .Token }} -->
+     Temat: Twój kod logowania do Can-C / Your Can-C sign-in code: {{ .Token }}
+     Dwujęzyczny (PL + EN): Supabase wysyła jeden szablon dla wszystkich, a link wraca na konto w języku strony. -->
 <!doctype html>
 <html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Can-C</title>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500&display=swap" rel="stylesheet"></head>
@@ -9,16 +10,17 @@
       <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background:#FFFFFF;border-radius:24px;overflow:hidden;">
         <tr><td style="padding:28px 40px 22px;border-bottom:1px solid #DCE2EC;font-family:Poppins,Arial,Helvetica,sans-serif;font-size:28px;color:#4E5A7C;">Can-C</td></tr>
         <tr><td style="padding:36px 40px 28px;font-family:Poppins,Arial,Helvetica,sans-serif;font-weight:300;color:#141C2B;">
-          <h1 style="margin:0 0 18px;font-size:30px;line-height:1.2;font-weight:300;">Twój kod logowania</h1>
-          <p style="margin:0 0 14px;font-size:16px;line-height:1.55;">Wpisz ten kod na stronie logowania sklepu Can-C:</p>
+          <h1 style="margin:0 0 6px;font-size:30px;line-height:1.2;font-weight:300;">Twój kod logowania</h1>
+          <p style="margin:0 0 18px;font-size:15px;line-height:1.4;color:#545D6E;">Your sign-in code</p>
+          <p style="margin:0 0 14px;font-size:16px;line-height:1.55;">Wpisz ten kod na stronie logowania sklepu Can-C:<br><span style="color:#545D6E;font-size:14px;">Enter this code on the Can-C sign-in page:</span></p>
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 20px;"><tr>
             <td align="center" style="border:2px dashed #169089;border-radius:16px;background:#D4EEEB;color:#141C2B;padding:18px 16px;font-family:'Courier New',Courier,monospace;font-size:32px;letter-spacing:6px;font-weight:bold;">{{ .Token }}</td>
           </tr></table>
-          <p style="margin:0 0 14px;font-size:16px;line-height:1.55;">albo kliknij przycisk:</p>
+          <p style="margin:0 0 14px;font-size:16px;line-height:1.55;">albo kliknij przycisk:<br><span style="color:#545D6E;font-size:14px;">or click the button:</span></p>
           <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 22px;"><tr>
-            <td style="border-radius:16px;background:#4E5A7C;"><a href="{{ .ConfirmationURL }}" style="display:inline-block;padding:16px 32px;font-size:16px;font-weight:400;color:#FFFFFF;text-decoration:none;border-radius:16px;">Zaloguj się do konta</a></td>
+            <td style="border-radius:16px;background:#4E5A7C;"><a href="{{ .ConfirmationURL }}" style="display:inline-block;padding:16px 32px;font-size:16px;font-weight:400;color:#FFFFFF;text-decoration:none;border-radius:16px;">Zaloguj się / Sign in</a></td>
           </tr></table>
-          <p style="margin:0;font-size:14px;line-height:1.55;color:#545D6E;">Kod i przycisk są ważne przez godzinę i działają jednorazowo. Jeśli to nie Ty prosiłeś o logowanie, zignoruj tę wiadomość.</p>
+          <p style="margin:0;font-size:14px;line-height:1.55;color:#545D6E;">Kod i przycisk są ważne przez godzinę i działają jednorazowo. Jeśli to nie Ty prosiłeś o logowanie, zignoruj tę wiadomość.<br><br>The code and button are valid for one hour and work once. If you did not ask to sign in, please ignore this message.</p>
         </td></tr>
         <tr><td style="background:#E8EDF5;padding:22px 40px;font-family:Poppins,Arial,Helvetica,sans-serif;font-size:12px;line-height:1.6;color:#545D6E;">Colderro Ewa Zimna · sklep can-c.pl</td></tr>
       </table>
