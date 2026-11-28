@@ -20,7 +20,7 @@ export async function loadProducts() {
       const low = p.stock <= p.low_stock_alert && !p.availability;
       return `<tr data-pid="${esc(p.id)}" tabindex="0" class="clickrow">
         <td>${p.images?.[0] ? `<img class="thumb-sm" src="${esc(p.images[0].url)}" alt="" />` : '<span class="thumb-sm thumb-sm--empty"></span>'}</td>
-        <td><strong>${esc(p.name)}</strong><br><span class="muted">/${esc(p.id)}/${p.subtitle ? ` · ${esc(p.subtitle)}` : ''}</span></td>
+        <td><strong>${esc(p.name)}</strong>${p.i18n?.en?.name ? '' : ' <span class="en-miss" title="Produkt nie ma jeszcze nazwy po angielsku">Brak EN</span>'}<br><span class="muted">/${esc(p.id)}/${p.subtitle ? ` · ${esc(p.subtitle)}` : ''}</span></td>
         <td class="r nowrap">${sale ? `<strong>${pln(p.sale_price)}</strong><br><s class="muted">${pln(p.price)}</s>` : `<strong>${pln(p.price)}</strong>`}</td>
         <td class="r ${low ? 'err' : ''}">${p.stock}${low ? '<br><span class="small">mało</span>' : ''}</td>
         <td>${AVAIL[p.avail] || p.avail}${p.availability ? ' <span class="muted">(ręcznie)</span>' : ''}</td>
@@ -113,7 +113,7 @@ export async function openProduct(id: string | null, push = true) {
     <form class="sec pe" data-pe novalidate>
       <div class="pe__bar">
         <label class="check"><input type="checkbox" name="active" ${p.active ? 'checked' : ''} /> Widoczny w sklepie</label>
-        <div class="actions"><button type="button" class="btn btn--outline btn--sm" data-pe-en>Wersja EN</button>${id ? `<a class="btn btn--outline btn--sm" href="/produkt/${esc(p.id)}/" target="_blank" rel="noopener">Podgląd</a><a class="btn btn--outline btn--sm" href="/en/product/${esc(p.id)}/" target="_blank" rel="noopener">Podgląd EN</a><button type="button" class="btn btn--outline btn--sm" data-dup>Duplikuj</button>` : ''}<button class="btn btn--sm">Zapisz produkt</button></div>
+        <div class="actions"><button type="button" class="btn btn--outline btn--sm" data-pe-en>Wersja EN${(() => { const e = p.i18n?.en || {}; const n = [[p.name, e.name], [p.short_description, e.short_description], [p.description, e.description], [p.highlights, e.highlights]].filter(([a, b]: any) => String(Array.isArray(a) ? a.join("") : a ?? "").trim() && !String(Array.isArray(b) ? b.join("") : b ?? "").trim()).length; return n ? ` <span class="en-miss">!</span>` : ""; })()}</button>${id ? `<a class="btn btn--outline btn--sm" href="/produkt/${esc(p.id)}/" target="_blank" rel="noopener">Podgląd</a><a class="btn btn--outline btn--sm" href="/en/product/${esc(p.id)}/" target="_blank" rel="noopener">Podgląd EN</a><button type="button" class="btn btn--outline btn--sm" data-dup>Duplikuj</button>` : ''}<button class="btn btn--sm">Zapisz produkt</button></div>
       </div>
 
       <div class="sec"><h3 class="sec__t">Podstawowe</h3>
@@ -169,20 +169,24 @@ export async function openProduct(id: string | null, push = true) {
       ${(() => {
         // Wersja angielska (pola EN; puste = tekst polski, pokazany pod etykietą)
         const en = p.i18n?.en || {};
-        const hint = (v: unknown) => { const t = Array.isArray(v) ? v.join(' / ') : String(v ?? ''); return t ? `<span class="muted small pl-hint">PL: ${esc(t.length > 160 ? t.slice(0, 160) + '…' : t)}</span>` : ''; };
-        return `<details class="sec" data-pe-en-sec ${Object.values(en).some((v: any) => (Array.isArray(v) ? v.length : String(v ?? '').trim())) ? 'open' : ''}><summary class="sec__t" style="cursor:pointer">Wersja angielska (EN)</summary>
+        const has = (v: unknown) => (Array.isArray(v) ? v.some((x) => String(x ?? '').trim()) : String(v ?? '').trim() !== '');
+        // Podpowiedź z tekstem PL + znacznik „Brak EN” (pole EN puste w zapisanym produkcie, a PL ma treść)
+        const pairs: [unknown, unknown][] = [[p.name, en.name], [p.subtitle, en.subtitle], [p.short_description, en.short_description], [p.highlights, en.highlights], [p.tags, en.tags], [p.description, en.description], [p.how_to_use, en.how_to_use], [p.seo_title, en.seo_title], [p.seo_description, en.seo_description]];
+        const missing = pairs.filter(([pl, e]) => has(pl) && !has(e)).length;
+        const hint = (v: unknown, e?: unknown) => { const t = Array.isArray(v) ? v.join(' / ') : String(v ?? ''); return (has(v) && !has(e) ? ' <span class="en-miss">Brak EN</span>' : '') + (t ? `<span class="muted small pl-hint">PL: ${esc(t.length > 160 ? t.slice(0, 160) + '…' : t)}</span>` : ''); };
+        return `<details class="sec" data-pe-en-sec ${Object.values(en).some((v: any) => (Array.isArray(v) ? v.length : String(v ?? '').trim())) ? 'open' : ''}><summary class="sec__t" style="cursor:pointer">Wersja angielska (EN)${missing ? ` <span class="en-miss">Brak EN: ${missing}</span>` : ' <span class="pill pill--ok">EN gotowe</span>'}</summary>
         <p class="muted small">Teksty na angielskiej stronie produktu (/en/product/…). Puste pole = tekst polski. Ceny, zdjęcia i stany są wspólne.</p>
         <div class="row2">
-          <label class="field">Name${hint(p.name)}<input class="input" name="en_name" value="${esc(en.name || '')}" maxlength="150" /></label>
-          <label class="field">Subtitle${hint(p.subtitle)}<input class="input" name="en_subtitle" value="${esc(en.subtitle || '')}" maxlength="60" /></label>
+          <label class="field">Name${hint(p.name, en.name)}<input class="input" name="en_name" value="${esc(en.name || '')}" maxlength="150" /></label>
+          <label class="field">Subtitle${hint(p.subtitle, en.subtitle)}<input class="input" name="en_subtitle" value="${esc(en.subtitle || '')}" maxlength="60" /></label>
         </div>
-        <label class="field">Short description${hint(p.short_description)}<textarea class="input" name="en_short_description" rows="2" maxlength="300">${esc(en.short_description || '')}</textarea></label>
-        <label class="field">Highlights (each on a new line)${hint(p.highlights)}<textarea class="input" name="en_highlights" rows="3">${esc((en.highlights || []).join('\n'))}</textarea></label>
-        <label class="field">Tags (comma separated)${hint(p.tags)}<input class="input" name="en_tags" value="${esc((en.tags || []).join(', '))}" /></label>
-        <label class="field">Description${hint(p.description)}<textarea class="input mono" name="en_description" rows="8">${esc(en.description || '')}</textarea></label>
-        <label class="field">How to use${hint(p.how_to_use)}<textarea class="input mono" name="en_how_to_use" rows="5">${esc(en.how_to_use || '')}</textarea></label>
-        <label class="field">SEO title${hint(p.seo_title)}<input class="input" name="en_seo_title" value="${esc(en.seo_title || '')}" maxlength="70" /></label>
-        <label class="field">SEO description${hint(p.seo_description)}<textarea class="input" name="en_seo_description" rows="2" maxlength="170">${esc(en.seo_description || '')}</textarea></label>
+        <label class="field">Short description${hint(p.short_description, en.short_description)}<textarea class="input" name="en_short_description" rows="2" maxlength="300">${esc(en.short_description || '')}</textarea></label>
+        <label class="field">Highlights (each on a new line)${hint(p.highlights, en.highlights)}<textarea class="input" name="en_highlights" rows="3">${esc((en.highlights || []).join('\n'))}</textarea></label>
+        <label class="field">Tags (comma separated)${hint(p.tags, en.tags)}<input class="input" name="en_tags" value="${esc((en.tags || []).join(', '))}" /></label>
+        <label class="field">Description${hint(p.description, en.description)}<textarea class="input mono" name="en_description" rows="8">${esc(en.description || '')}</textarea></label>
+        <label class="field">How to use${hint(p.how_to_use, en.how_to_use)}<textarea class="input mono" name="en_how_to_use" rows="5">${esc(en.how_to_use || '')}</textarea></label>
+        <label class="field">SEO title${hint(p.seo_title, en.seo_title)}<input class="input" name="en_seo_title" value="${esc(en.seo_title || '')}" maxlength="70" /></label>
+        <label class="field">SEO description${hint(p.seo_description, en.seo_description)}<textarea class="input" name="en_seo_description" rows="2" maxlength="170">${esc(en.seo_description || '')}</textarea></label>
       </details>`;
       })()}
 

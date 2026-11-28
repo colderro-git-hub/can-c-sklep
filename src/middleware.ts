@@ -8,6 +8,7 @@ import { later } from './lib/background';
 import { typoResponse } from './lib/typography';
 import { installErrorHook, queueError, flushErrors } from './lib/alerts';
 import { enToPl } from './lib/i18n';
+import { errorEn } from './i18n/errors';
 
 // Każde console.error trafia do dziennika błędów; krytyczne - na e-mail (lib/alerts.ts)
 installErrorHook();
@@ -24,6 +25,21 @@ export const onRequest = defineMiddleware(async (context, next) => {
   catch (e) { queueError('HTTP 500', `${context.request.method} ${context.url.pathname}: ${e instanceof Error ? e.message : String(e)}`); await scheduleFlush(context); throw e; }
   if (res.status >= 500) queueError(`HTTP ${res.status}`, `${context.request.method} ${context.url.pathname}`);
   await scheduleFlush(context);
+  // API wywołane ze strony angielskiej (Referer /en/...): komunikaty błędów po angielsku
+  if (context.url.pathname.startsWith('/api/') && !context.url.pathname.startsWith('/api/admin/')) {
+    const ref = context.request.headers.get('referer') || '';
+    if (/^https?:\/\/[^/]+\/en(\/|$)/.test(ref) && (res.headers.get('content-type') || '').includes('application/json')) {
+      try {
+        const body = await res.clone().json();
+        if (body && typeof body === 'object' && (typeof body.error === 'string' || typeof body.message === 'string')) {
+          if (typeof body.error === 'string') body.error = errorEn(body.error);
+          if (typeof body.message === 'string') body.message = errorEn(body.message);
+          const h = new Headers(res.headers); h.delete('content-length');
+          res = new Response(JSON.stringify(body), { status: res.status, headers: h });
+        }
+      } catch { /* nie JSON - bez zmian */ }
+    }
+  }
   if (NO_TYPO.test(context.url.pathname)) return res;
   try { return await typoResponse(res); }
   catch (e) { console.error('Typografia: ' + (e instanceof Error ? e.message : String(e))); return res; }

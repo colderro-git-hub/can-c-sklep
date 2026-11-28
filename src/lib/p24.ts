@@ -34,7 +34,7 @@ async function api(cfg: Cfg, method: string, path: string, body: unknown) {
 export async function registerTransaction(
   cfg: Cfg,
   t: { sessionId: string; amount: number; description: string; email: string; client: string; phone?: string; urlReturn: string; urlStatus: string; timeLimit?: number;
-       method?: number; psu?: { ip: string; userAgent: string } },
+       method?: number; psu?: { ip: string; userAgent: string }; language?: 'pl' | 'en' },
 ) {
   return (await registerTransactionToken(cfg, t)).url;
 }
@@ -44,7 +44,7 @@ export async function registerTransaction(
 export async function registerTransactionToken(
   cfg: Cfg,
   t: { sessionId: string; amount: number; description: string; email: string; client: string; phone?: string; urlReturn: string; urlStatus: string; timeLimit?: number;
-       method?: number; psu?: { ip: string; userAgent: string } },
+       method?: number; psu?: { ip: string; userAgent: string }; language?: 'pl' | 'en' },
 ) {
   const sign = await sha384({ sessionId: t.sessionId, merchantId: cfg.merchantId, amount: t.amount, currency: 'PLN', crc: cfg.crc });
   const data = await api(cfg, 'POST', '/transaction/register', {
@@ -58,7 +58,7 @@ export async function registerTransactionToken(
     client: t.client,
     phone: t.phone,
     country: 'PL',
-    language: 'pl',
+    language: t.language || 'pl', // język strony płatności P24 (zamówienie z /en/ = 'en')
     urlReturn: t.urlReturn,
     urlStatus: t.urlStatus,
     timeLimit: t.timeLimit ?? 30, // minuty; 0 = bez limitu (link wysyłany mailem)

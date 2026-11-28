@@ -483,3 +483,6 @@ tr.flash td { background: var(--primary-a16) !important; transition: background 
 /* Strony: przełącznik języka treści i podpowiedź z tekstem polskim w wersji EN */
 .pages-lang { display: inline-flex; gap: 4px; }
 .pl-hint { display: block; font-style: italic; overflow-wrap: anywhere; }
+
+/* Znacznik pola bez tłumaczenia na angielski (znika po uzupełnieniu i zapisie) */
+.en-miss { display: inline-flex; align-items: center; height: 20px; padding: 0 8px; margin-left: 6px; border-radius: 99px; background: #FFF2E2; color: #B05E00; font-size: 11px; font-weight: 500; vertical-align: middle; white-space: nowrap; }

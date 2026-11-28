@@ -17,6 +17,13 @@ export async function loadSettings() {
       else if (el.type === 'datetime-local') el.value = local(String(v || ''));
       else el.value = String(v ?? '');
     }
+    // Znacznik „Brak EN” przy pustych polach angielskich (zapisanych), gdy pole PL ma treść
+    settingsForm.querySelectorAll<HTMLInputElement>('input[name$="_en"]').forEach((el) => {
+      const lbl = el.closest('label');
+      lbl?.querySelector('.en-miss')?.remove();
+      const pl = settingsForm.elements.namedItem(el.name.slice(0, -3)) as HTMLInputElement | null;
+      if (!el.value.trim() && pl?.value.trim()) lbl?.insertBefore(Object.assign(document.createElement('span'), { className: 'en-miss', textContent: 'Brak EN' }), el);
+    });
     fillLogo('header', String((site as any).logoHeader || ''));
     fillLogo('footer', String((site as any).logoFooter || ''));
     fillLogo('favicon-light', String((site as any).faviconLight || ''));

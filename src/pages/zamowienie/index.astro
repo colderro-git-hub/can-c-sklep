@@ -435,6 +435,7 @@ const catalog = products.map(({ slug, name, price, bundles, size }) => ({ slug, 
             note: val('note'), terms: true, marketing: fd.get('marketing') !== null, website: val('website'),
             discountCode: (window as any).__cancCode?.() || '',
             paymentMethod,
+            lang: LANG,
             ...(paymentMethod === 'blik' ? { blikCode } : {}),
           }),
         });

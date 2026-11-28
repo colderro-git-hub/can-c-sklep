@@ -199,6 +199,13 @@ export function imgSlot(name: string, url: string, caption = ''): string {
   </div>`;
 }
 
+// Czy pole ma treść (tekst, lista, zdjęcie)
+const isFilled = (v: unknown) => (Array.isArray(v) ? v.some((x) => String(x ?? '').trim()) : typeof v === 'string' ? v.trim() !== '' : v != null && v !== false);
+// Ile pól sekcji (tłumaczalnych) ma treść PL, a nie ma EN
+function enMissingCount(schema: Record<string, any>, pl: Record<string, unknown>, enData: Record<string, unknown>) {
+  return Object.entries(schema).filter(([fk, f]: [string, any]) => !EN_HIDE.test(fk) && f.type !== 'url' && f.type !== 'image' && f.type !== 'images' && isFilled(pl[fk]) && !isFilled(enData[fk])).length;
+}
+
 export function fieldHtml(fk: string, schema: any, value: unknown, size?: number | null, plValue?: unknown): string {
   const val = value === null || value === undefined ? '' : value;
   const en = plValue !== undefined;
@@ -208,23 +215,26 @@ export function fieldHtml(fk: string, schema: any, value: unknown, size?: number
   // W wersji EN pod etykietą tekst polski jako podpowiedź (puste pole EN = ten tekst na stronie)
   const plTxt = en && typeof plValue === 'string' ? plValue : en && Array.isArray(plValue) && plValue.every((x) => typeof x === 'string') ? (plValue as string[]).join(' / ') : '';
   const plHint = en && plTxt ? `<span class="muted small pl-hint">PL: ${esc(plTxt.length > 160 ? plTxt.slice(0, 160) + '…' : plTxt)}</span>` : '';
+  // Znacznik „Brak EN”: pole EN puste (zapisane), a wersja PL ma treść - znika po uzupełnieniu i zapisie
+  const enMissing = en && isFilled(plValue) && !isFilled(value);
+  const missTag = enMissing ? ' <span class="en-miss">Brak EN</span>' : '';
   const hint = (schema.hint ? `<span class="muted small">${esc(schema.hint)}</span>` : '') + plHint + sz;
   switch (schema.type) {
     case 'textarea': case 'markdown':
-      return `<label class="field">${esc(schema.label)}${hint}<textarea class="input mono" name="${fk}" rows="4">${esc(String(val))}</textarea></label>`;
+      return `<label class="field">${esc(schema.label)}${missTag}${hint}<textarea class="input mono" name="${fk}" rows="4">${esc(String(val))}</textarea></label>`;
     case 'list':
-      return `<label class="field">${esc(schema.label)}${hint}<textarea class="input mono" name="${fk}" rows="5">${esc(Array.isArray(val) ? (val as string[]).join('\n') : String(val))}</textarea></label>`;
+      return `<label class="field">${esc(schema.label)}${missTag}${hint}<textarea class="input mono" name="${fk}" rows="5">${esc(Array.isArray(val) ? (val as string[]).join('\n') : String(val))}</textarea></label>`;
     case 'array':
-      return `<label class="field">${esc(schema.label)}${hint}<textarea class="input mono" name="${fk}" rows="8">${esc(typeof val === 'string' ? val : JSON.stringify(val, null, 2))}</textarea></label>`;
+      return `<label class="field">${esc(schema.label)}${missTag}${hint}<textarea class="input mono" name="${fk}" rows="8">${esc(typeof val === 'string' ? val : JSON.stringify(val, null, 2))}</textarea></label>`;
     case 'image':
-      return `<div class="field">${esc(schema.label)}${hint}${imgSlot(fk, String(val))}</div>`;
+      return `<div class="field">${esc(schema.label)}${missTag}${hint}${imgSlot(fk, String(val))}</div>`;
     case 'images': {
       const arr = Array.isArray(val) ? (val as (string | null)[]) : [];
       const n = schema.count || 4;
-      return `<div class="field">${esc(schema.label)}${hint}<div class="img-grid">${Array.from({ length: n }, (_, i) => imgSlot(`${fk}__${i}`, arr[i] || '', `${schema.itemLabel || 'Zdjęcie'} ${i + 1}`)).join('')}</div></div>`;
+      return `<div class="field">${esc(schema.label)}${missTag}${hint}<div class="img-grid">${Array.from({ length: n }, (_, i) => imgSlot(`${fk}__${i}`, arr[i] || '', `${schema.itemLabel || 'Zdjęcie'} ${i + 1}`)).join('')}</div></div>`;
     }
     default:
-      return `<label class="field">${esc(schema.label)}${hint}<input class="input" name="${fk}" type="text" value="${esc(String(val))}" /></label>`;
+      return `<label class="field">${esc(schema.label)}${missTag}${hint}<input class="input" name="${fk}" type="text" value="${esc(String(val))}" /></label>`;
   }
 }
 
@@ -266,7 +276,7 @@ export function renderPageSections(page: string, rows: any[]) {
       <p class="muted small" style="margin:0">Wersja angielska pytań. Puste pola = pytanie po polsku. Kategorię, kolejność i widoczność zmieniasz w wersji PL.</p>
       <div data-faq-list>
         ${rows.map((r) => { const e = enOf(r.key); return `<details class="faq-cms__item" data-faq-key="${esc(r.key)}">
-          <summary class="faq-cms__q"><span class="faq-cms__label">${esc(e.q || r.data.q || '(bez pytania)')}</span>${e.q ? '<span class="pill pill--ok">EN</span>' : '<span class="pill pill--warn">brak EN</span>'}</summary>
+          <summary class="faq-cms__q"><span class="faq-cms__label">${esc(e.q || r.data.q || '(bez pytania)')}</span>${e.q ? '<span class="pill pill--ok">EN</span>' : '<span class="en-miss">Brak EN</span>'}</summary>
           <form class="faq-cms__form">
             <label class="field">Question<span class="muted small pl-hint">PL: ${esc(r.data.q || '')}</span><input class="input" name="q" value="${esc(e.q || '')}" /></label>
             <label class="field">Answer <span class="muted small">(pusta linia = nowy akapit; {shippingTime} = czas wysyłki)</span><textarea class="input mono" name="a" rows="5">${esc(e.a || '')}</textarea></label>
@@ -294,7 +304,7 @@ export function renderPageSections(page: string, rows: any[]) {
       <div data-faq-list>
         ${rows.map((r) => `<details class="faq-cms__item" data-faq-key="${esc(r.key)}">
           <summary class="faq-cms__q">
-            <span class="faq-cms__label">${esc(r.data.q || '(bez pytania)')}</span>
+            <span class="faq-cms__label">${esc(r.data.q || '(bez pytania)')}</span>${enOf(r.key).q ? '' : '<span class="en-miss">Brak EN</span>'}
             <span class="pill">${esc(cats[r.data.cat] || r.data.cat || '')}</span>
             ${r.data.home ? '<span class="pill pill--ok">Na głównej</span>' : ''}${r.data.__hidden ? '<span class="pill pill--warn">Ukryte</span>' : ''}
           </summary>
@@ -342,7 +352,7 @@ export function renderPageSections(page: string, rows: any[]) {
     const hidden = plData.__hidden === true;
     const missing = !rowMap[sec.key];
     return `<form class="card${hidden ? ' is-off' : ''}" data-page-form="${esc(sec.key)}">
-      <div class="card__head"><h2 class="card__title">${esc(sec.label)}</h2>
+      <div class="card__head"><h2 class="card__title">${esc(sec.label)}${(() => { const n = enMissingCount(sec.schema, plData, enOf(sec.key)); return n ? ` <span class="en-miss" title="Pola bez tłumaczenia na angielski">Brak EN: ${n}</span>` : ''; })()}</h2>
         <span class="actions">${rowMap[sec.key]?.updated_at ? `<span class="muted small">Zmienione: ${date(rowMap[sec.key].updated_at)}</span>` : ''}
         ${ALWAYS_ON.has(sec.key) || en ? (en ? '<span class="pill">EN</span>' : '') : `<label class="check sec-vis"><input type="checkbox" name="__visible" ${hidden ? '' : 'checked'} /> Sekcja widoczna</label>`}</span></div>
       ${missing ? '<p class="err small">Tej sekcji nie ma jeszcze w bazie - uruchom najnowszy skrypt SQL z paczki (supabase/), inaczej zapis się nie uda.</p>' : ''}

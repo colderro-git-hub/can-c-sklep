@@ -38,6 +38,9 @@ export const POST: APIRoute = async ({ request, locals, clientAddress }) => {
 
   let body: any;
   try { body = await request.json(); } catch { return json(400, { error: 'Nieprawidłowe dane.' }); }
+  // Język zamówienia (strona /en/ = angielski): maile, bramka P24, strona podziękowania
+  const orderLang: 'pl' | 'en' = body.lang === 'en' ? 'en' : 'pl';
+  const thanksPath = orderLang === 'en' ? '/en/checkout/thank-you/' : '/zamowienie/dziekujemy/';
   if (str(body.website, 100)) return json(400, { error: 'Nieprawidłowe dane.' }); // pułapka na boty
 
   // ---------- Walidacja ----------
@@ -139,6 +142,7 @@ export const POST: APIRoute = async ({ request, locals, clientAddress }) => {
       discount_code: codeName,
       discount_code_amount: codeAmount,
       shipping_method: method,
+      lang: orderLang,
       shipping_point: method === 'inpost_locker' ? locker : null,
       shipping_address: method === 'dpd' ? { name, phone, ...addr, country: 'PL' } : { name, phone, ...(lockerName ? { point_name: lockerName } : {}) },
       billing: wantsInvoice ? inv : null,
@@ -193,8 +197,8 @@ W razie pytań odpiszemy na ten adres.`,
     // Gdy BLIK na stronie się nie uda (zły kod, usługa nieaktywna) - klient może dokończyć na stronie Przelewy24.
     if (blik) {
       const reg = {
-        sessionId: order.id, amount: total, description: `Zamówienie nr ${order.number} - can-c.pl`, email, client: name, phone,
-        urlReturn: `${self.origin}/zamowienie/dziekujemy/?id=${order.id}`, urlStatus: `${self.origin}/api/p24/status`,
+        sessionId: order.id, amount: total, description: orderLang === 'en' ? `Order no. ${order.number} - can-c.pl` : `Zamówienie nr ${order.number} - can-c.pl`, email, client: name, phone,
+        urlReturn: `${self.origin}${thanksPath}?id=${order.id}`, urlStatus: `${self.origin}/api/p24/status`, language: orderLang,
         psu: { ip: request.headers.get('CF-Connecting-IP') || '127.0.0.1', userAgent: (request.headers.get('User-Agent') || 'Mozilla/5.0').slice(0, 500) },
       };
       const blikMethod = Number(env.P24_BLIK_METHOD || 181);
@@ -217,12 +221,13 @@ W razie pytań odpiszemy na ten adres.`,
     const redirect = await registerTransaction(p24!, {
       sessionId: order.id,
       amount: total,
-      description: `Zamówienie nr ${order.number} - can-c.pl`,
+      description: orderLang === 'en' ? `Order no. ${order.number} - can-c.pl` : `Zamówienie nr ${order.number} - can-c.pl`,
       email,
       client: name,
       phone,
-      urlReturn: `${self.origin}/zamowienie/dziekujemy/?id=${order.id}`,
+      urlReturn: `${self.origin}${thanksPath}?id=${order.id}`,
       urlStatus: `${self.origin}/api/p24/status`,
+      language: orderLang,
     });
     await sb.insert('order_events', { order_id: order.id, type: 'p24_registered', data: {} }, 'id');
 
