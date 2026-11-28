@@ -101,6 +101,17 @@ export const POST: APIRoute = async ({ request, locals }) => {
       unit_value, unit_measure: ['ml', 'l', 'g', 'kg', 'szt'].includes(b.unit_measure) ? b.unit_measure : null,
       weight_g: b.weight_g ? Math.max(0, Math.round(Number(b.weight_g))) : null,
       related_ids: list(b.related_ids, 6, 60).filter((r) => r !== id), sort_order: Math.round(Number(b.sort_order) || 0),
+      // Wersja angielska (puste pola pomijane = tekst polski na stronie EN)
+      i18n: (() => {
+        const e = b.i18n?.en || {};
+        const en: Record<string, unknown> = {
+          name: line(e.name, 150), subtitle: line(e.subtitle, 60), short_description: txt(e.short_description, 300), description: txt(e.description, 20000),
+          how_to_use: txt(e.how_to_use, 20000), seo_title: line(e.seo_title, 70), seo_description: line(e.seo_description, 170),
+          highlights: list(e.highlights, 10, 150), tags: list(e.tags, 20, 40),
+        };
+        for (const k of Object.keys(en)) if (Array.isArray(en[k]) ? !(en[k] as unknown[]).length : !en[k]) delete en[k];
+        return Object.keys(en).length ? { en } : {};
+      })(),
     };
 
     if (b.isNew) {

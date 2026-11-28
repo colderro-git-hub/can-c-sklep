@@ -21,7 +21,7 @@ export const prerender = false;
 
 const env = await getEnv(Astro.locals);
 const slug = Astro.params.slug || '';
-const data = await getProductPage(env, slug).catch((e) => { console.error('Karta produktu: ' + (e instanceof Error ? e.message : String(e))); return null; });
+const data = await getProductPage(env, slug, langOf(Astro.locals)).catch((e) => { console.error('Karta produktu: ' + (e instanceof Error ? e.message : String(e))); return null; });
 if (!data) return new Response(null, { status: 404, statusText: 'Nie znaleziono' });
 const { product: p, reviews, related, dist } = data;
 const site = await getSite(env);

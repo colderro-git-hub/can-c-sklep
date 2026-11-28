@@ -1,15 +1,16 @@
 import type { APIRoute } from 'astro';
 import { getEnv, json } from '../../lib/env';
-import { getCatalog, leadTimeText } from '../../lib/catalog';
+import { getCatalogL, leadTimeText } from '../../lib/catalog';
 import { getSite } from '../../lib/site-settings';
 
 export const prerender = false;
 
 // Publiczny katalog dla koszyka i formularza zamówienia (ceny tylko do podglądu - płatność liczy serwer)
-export const GET: APIRoute = async ({ locals }) => {
+export const GET: APIRoute = async ({ locals, url }) => {
   try {
     const env = await getEnv(locals);
-    const [list, site] = await Promise.all([getCatalog(env), getSite(env)]);
+    // ?lang=en - nazwy produktów po angielsku (koszyk, zamówienie, konto w wersji EN)
+    const [list, site] = await Promise.all([getCatalogL(env, url.searchParams.get('lang') === 'en' ? 'en' : 'pl'), getSite(env)]);
     const body = list.map((p) => ({
       slug: p.id, name: p.name, size: p.subtitle || '', price: p.current, regular: p.price, onSale: p.onSale,
       bundles: p.bundles, avail: p.avail, image: p.images[0]?.url || null, imageAlt: p.images[0]?.alt || p.name,

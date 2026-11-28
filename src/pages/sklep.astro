@@ -3,12 +3,12 @@
 import Base from '../layouts/Base.astro';
 import ProductCard from '../components/ProductCard.astro';
 import { getEnv } from '../lib/env';
-import { getCatalog } from '../lib/catalog';
+import { getCatalogL } from '../lib/catalog';
 import { langOf, href } from '../lib/i18n';
 import { t } from '../i18n/ui';
 
 export const prerender = false;
-const list = await getCatalog(await getEnv(Astro.locals)).catch(() => []);
+const list = await getCatalogL(await getEnv(Astro.locals), langOf(Astro.locals)).catch(() => []);
 const zl = (g: number | null) => (g === null ? null : g / 100);
 const cap = (t?: string) => (t ? t.charAt(0).toUpperCase() + t.slice(1) : undefined);
 const lang = langOf(Astro.locals);

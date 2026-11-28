@@ -7,7 +7,7 @@ import { t } from '../i18n/ui';
 import { applyPromotions, qtyOptions } from '../lib/promotions';
 import { getPromotions } from '../lib/promotions-db';
 import { getEnv } from '../lib/env';
-import { getCatalog, testReviewsFilter } from '../lib/catalog';
+import { getCatalogL, testReviewsFilter } from '../lib/catalog';
 import { getHomeReviews, getReviewSummary } from '../lib/review-summary';
 import { db } from '../lib/supabase';
 import { visible, fs, getPageContent, getSection, getSections, applyTokens } from '../lib/page-content';
@@ -25,7 +25,7 @@ export const prerender = false;
 type Card = { slug: string; tag: string; tags: string[]; avail: Availability; name: string; desc: string; price: number | null; regular: number | null; onSale: boolean; image?: string; alt?: string; rating: number; reviews: number };
 let products: Card[];
 try {
-  const list = await getCatalog(await getEnv(Astro.locals));
+  const list = await getCatalogL(await getEnv(Astro.locals), langOf(Astro.locals));
   products = list.map((p) => ({
     slug: p.id, tag: p.subtitle || '', tags: p.tags, avail: p.avail, name: p.name, desc: p.short_description || '',
     price: p.current === null ? null : p.current / 100, regular: p.price === null ? null : p.price / 100, onSale: p.onSale,

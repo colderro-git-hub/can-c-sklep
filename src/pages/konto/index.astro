@@ -138,7 +138,7 @@ const L = (x: string) => hrefL(lang, x);
 <script define:vars={{ catalog }}>
   // Dane z chwili budowania jako zapas; aktualne ceny i dostępność z bazy
   window.__CANC_CATALOG__ = catalog;
-  window.__CANC_READY__ = fetch('/api/produkty')
+  window.__CANC_READY__ = fetch(document.documentElement.lang === 'en' ? '/api/produkty?lang=en' : '/api/produkty')
     .then((r) => (r.ok ? r.json() : null))
     .then((list) => { if (Array.isArray(list) && list.length) window.__CANC_CATALOG__ = list.filter((p) => p.avail !== 'out_of_stock' || false).concat(list.filter((p) => p.avail === 'out_of_stock').map((p) => ({ ...p, price: null }))); })
     .catch(() => {});

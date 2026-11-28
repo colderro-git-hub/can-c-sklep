@@ -204,7 +204,7 @@ try { const env = await getEnv(Astro.locals); if (env.SUPABASE_URL) logo = (awai
   let catalog: P[] | null = null;
   const loadCatalog = async () => {
     if (catalog) return catalog;
-    try { catalog = await fetch('/api/produkty').then((r) => (r.ok ? r.json() : [])); } catch { catalog = []; }
+    try { catalog = await fetch(LANG === 'en' ? '/api/produkty?lang=en' : '/api/produkty').then((r) => (r.ok ? r.json() : [])); } catch { catalog = []; }
     return catalog!;
   };
   let promos: Promotion[] | null = null;

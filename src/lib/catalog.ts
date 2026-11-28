@@ -20,7 +20,7 @@ export type CatalogItem = Product & {
 };
 export type Review = { id: string; product_id: string; author_name: string; rating: number; title: string | null; body: string; verified_purchase: boolean; reply: string | null; created_at: string };
 
-export const PRODUCT_FIELDS = 'id,name,subtitle,price,bundles,active,stock,low_stock_alert,ean,sale_price,sale_start,sale_end,vat_rate,short_description,description,highlights,seo_title,seo_description,tags,images,brand,mpn,google_category,condition,availability,unit_value,unit_measure,weight_g,related_ids,sort_order,updated_at,how_to_use,lead_time';
+export const PRODUCT_FIELDS = 'id,name,subtitle,price,bundles,active,stock,low_stock_alert,ean,sale_price,sale_start,sale_end,vat_rate,short_description,description,highlights,seo_title,seo_description,tags,images,brand,mpn,google_category,condition,availability,unit_value,unit_measure,weight_g,related_ids,sort_order,updated_at,how_to_use,lead_time,i18n';
 export const PRODUCT_COLS = PRODUCT_FIELDS;
 
 export const AVAIL_LABEL: Record<Availability, string> = {
@@ -80,6 +80,23 @@ export async function getCatalog(env: Env, { fresh = false } = {}): Promise<Cata
 }
 export const clearCatalogCache = () => { cache = null; };
 
+// Wersja angielska produktu: pola z products.i18n.en (puste = tekst polski). Ceny, zdjęcia, stany - wspólne.
+const EN_FIELDS = ['name', 'subtitle', 'short_description', 'description', 'how_to_use', 'seo_title', 'seo_description'] as const;
+export function localizeProduct<T extends Record<string, any>>(p: T, lang: 'pl' | 'en'): T {
+  const en = lang === 'en' ? (p as any).i18n?.en : null;
+  if (!en || typeof en !== 'object') return p;
+  const out: any = { ...p };
+  for (const k of EN_FIELDS) if (typeof en[k] === 'string' && en[k].trim()) out[k] = en[k];
+  for (const k of ['highlights', 'tags'] as const) if (Array.isArray(en[k]) && en[k].some((x: unknown) => String(x ?? '').trim())) out[k] = en[k].filter(Boolean);
+  // Alty zdjęć: angielska nazwa produktu, gdy alt był polską nazwą albo pusty
+  if (out.name !== p.name && Array.isArray(p.images)) out.images = p.images.map((im: any) => ({ ...im, alt: !im.alt || im.alt === p.name ? out.name : im.alt }));
+  return out;
+}
+export async function getCatalogL(env: Env, lang: 'pl' | 'en' = 'pl') {
+  const list = await getCatalog(env);
+  return lang === 'en' ? list.map((p) => localizeProduct(p, 'en')) : list;
+}
+
 // Karta produktu: produkt, pierwsze opinie (kolejne doczytuje GET /api/opinie), produkty powiązane
 export const REVIEWS_PAGE = 5;
 // Sortowanie opinii na karcie produktu
@@ -88,9 +105,9 @@ export const REVIEW_SORTS: Record<string, string> = {
   high: 'rating.desc,created_at.desc',
   low: 'rating.asc,created_at.desc',
 };
-export async function getProductPage(env: Env, slug: string) {
+export async function getProductPage(env: Env, slug: string, lang: 'pl' | 'en' = 'pl') {
   if (!/^[a-z0-9-]{2,60}$/.test(slug)) return null;
-  const list = await getCatalog(env);
+  const list = await getCatalogL(env, lang);
   const product = list.find((p) => p.id === slug);
   if (!product) return null;
   const [reviews, ratings] = await Promise.all([

@@ -166,6 +166,26 @@ export async function openProduct(id: string | null, push = true) {
         <div class="serp"><span class="serp__url">can-c.pl › produkt › ${esc(p.id || 'adres')}</span><span class="serp__title" data-serp-t></span><span class="serp__desc" data-serp-d></span></div>
       </div>
 
+      ${(() => {
+        // Wersja angielska (pola EN; puste = tekst polski, pokazany pod etykietą)
+        const en = p.i18n?.en || {};
+        const hint = (v: unknown) => { const t = Array.isArray(v) ? v.join(' / ') : String(v ?? ''); return t ? `<span class="muted small pl-hint">PL: ${esc(t.length > 160 ? t.slice(0, 160) + '…' : t)}</span>` : ''; };
+        return `<details class="sec" ${Object.values(en).some((v: any) => (Array.isArray(v) ? v.length : String(v ?? '').trim())) ? 'open' : ''}><summary class="sec__t" style="cursor:pointer">Wersja angielska (EN)</summary>
+        <p class="muted small">Teksty na angielskiej stronie produktu (/en/product/…). Puste pole = tekst polski. Ceny, zdjęcia i stany są wspólne.</p>
+        <div class="row2">
+          <label class="field">Name${hint(p.name)}<input class="input" name="en_name" value="${esc(en.name || '')}" maxlength="150" /></label>
+          <label class="field">Subtitle${hint(p.subtitle)}<input class="input" name="en_subtitle" value="${esc(en.subtitle || '')}" maxlength="60" /></label>
+        </div>
+        <label class="field">Short description${hint(p.short_description)}<textarea class="input" name="en_short_description" rows="2" maxlength="300">${esc(en.short_description || '')}</textarea></label>
+        <label class="field">Highlights (each on a new line)${hint(p.highlights)}<textarea class="input" name="en_highlights" rows="3">${esc((en.highlights || []).join('\n'))}</textarea></label>
+        <label class="field">Tags (comma separated)${hint(p.tags)}<input class="input" name="en_tags" value="${esc((en.tags || []).join(', '))}" /></label>
+        <label class="field">Description${hint(p.description)}<textarea class="input mono" name="en_description" rows="8">${esc(en.description || '')}</textarea></label>
+        <label class="field">How to use${hint(p.how_to_use)}<textarea class="input mono" name="en_how_to_use" rows="5">${esc(en.how_to_use || '')}</textarea></label>
+        <label class="field">SEO title${hint(p.seo_title)}<input class="input" name="en_seo_title" value="${esc(en.seo_title || '')}" maxlength="70" /></label>
+        <label class="field">SEO description${hint(p.seo_description)}<textarea class="input" name="en_seo_description" rows="2" maxlength="170">${esc(en.seo_description || '')}</textarea></label>
+      </details>`;
+      })()}
+
       <div class="sec"><h3 class="sec__t">Magazyn i wysyłka</h3>
         <div class="row3c">
           <label class="field">Stan magazynowy<input class="input" name="stock" type="number" min="0" value="${p.stock}" /></label>
@@ -286,6 +306,11 @@ export async function openProduct(id: string | null, push = true) {
       seo_title: v('seo_title'), seo_description: v('seo_description'), stock: Number(v('stock')), low_stock_alert: v('low_stock_alert'), weight_g: v('weight_g'), availability: v('availability'),
       ean: v('ean'), mpn: v('mpn'), brand: v('brand'), condition: v('condition'), google_category: v('google_category'),
       related_ids: fd.getAll('related').map(String), images,
+      i18n: { en: {
+        name: v('en_name'), subtitle: v('en_subtitle'), short_description: v('en_short_description'), description: v('en_description'),
+        how_to_use: v('en_how_to_use'), seo_title: v('en_seo_title'), seo_description: v('en_seo_description'),
+        highlights: v('en_highlights').split('\n'), tags: v('en_tags'),
+      } },
     };
     try { const r = await api('/api/admin/products', payload); toast(r.notified ? `Zapisano produkt i wysłano ${r.notified} powiadomień o dostępności.` : 'Zapisano produkt.'); loadProducts(); openProduct(r.id, false); }
     catch (err) { toast((err as Error).message, true); }
