@@ -113,7 +113,7 @@ export async function openProduct(id: string | null, push = true) {
     <form class="sec pe" data-pe novalidate>
       <div class="pe__bar">
         <label class="check"><input type="checkbox" name="active" ${p.active ? 'checked' : ''} /> Widoczny w sklepie</label>
-        <div class="actions">${id ? `<a class="btn btn--outline btn--sm" href="/produkt/${esc(p.id)}/" target="_blank" rel="noopener">Podgląd</a><button type="button" class="btn btn--outline btn--sm" data-dup>Duplikuj</button>` : ''}<button class="btn btn--sm">Zapisz produkt</button></div>
+        <div class="actions"><button type="button" class="btn btn--outline btn--sm" data-pe-en>Wersja EN</button>${id ? `<a class="btn btn--outline btn--sm" href="/produkt/${esc(p.id)}/" target="_blank" rel="noopener">Podgląd</a><a class="btn btn--outline btn--sm" href="/en/product/${esc(p.id)}/" target="_blank" rel="noopener">Podgląd EN</a><button type="button" class="btn btn--outline btn--sm" data-dup>Duplikuj</button>` : ''}<button class="btn btn--sm">Zapisz produkt</button></div>
       </div>
 
       <div class="sec"><h3 class="sec__t">Podstawowe</h3>
@@ -170,7 +170,7 @@ export async function openProduct(id: string | null, push = true) {
         // Wersja angielska (pola EN; puste = tekst polski, pokazany pod etykietą)
         const en = p.i18n?.en || {};
         const hint = (v: unknown) => { const t = Array.isArray(v) ? v.join(' / ') : String(v ?? ''); return t ? `<span class="muted small pl-hint">PL: ${esc(t.length > 160 ? t.slice(0, 160) + '…' : t)}</span>` : ''; };
-        return `<details class="sec" ${Object.values(en).some((v: any) => (Array.isArray(v) ? v.length : String(v ?? '').trim())) ? 'open' : ''}><summary class="sec__t" style="cursor:pointer">Wersja angielska (EN)</summary>
+        return `<details class="sec" data-pe-en-sec ${Object.values(en).some((v: any) => (Array.isArray(v) ? v.length : String(v ?? '').trim())) ? 'open' : ''}><summary class="sec__t" style="cursor:pointer">Wersja angielska (EN)</summary>
         <p class="muted small">Teksty na angielskiej stronie produktu (/en/product/…). Puste pole = tekst polski. Ceny, zdjęcia i stany są wspólne.</p>
         <div class="row2">
           <label class="field">Name${hint(p.name)}<input class="input" name="en_name" value="${esc(en.name || '')}" maxlength="150" /></label>
@@ -292,6 +292,14 @@ export async function openProduct(id: string | null, push = true) {
   f.querySelector('[data-dup]')?.addEventListener('click', async () => {
     try { const r = await api('/api/admin/products', { action: 'duplicate', id: p.id }); toast('Utworzono kopię (ukrytą).'); loadProducts(); openProduct(r.id); }
     catch (err) { toast((err as Error).message, true); }
+  });
+  // „Wersja EN” na górze: rozwija sekcję angielską i przewija do niej
+  f.querySelector('[data-pe-en]')?.addEventListener('click', () => {
+    const sec = f.querySelector<HTMLDetailsElement>('[data-pe-en-sec]');
+    if (!sec) return;
+    sec.open = true;
+    sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    sec.querySelector<HTMLInputElement>('[name="en_name"]')?.focus({ preventScroll: true });
   });
   f.addEventListener('submit', async (e) => {
     e.preventDefault();
