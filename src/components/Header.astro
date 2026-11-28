@@ -34,7 +34,7 @@ try { const env = await getEnv(Astro.locals); if (env.SUPABASE_URL) logo = (awai
 
 <div class="hd-promo">
   <div class="hd-promo__in">
-    {promos.map((k) => <span data-site={k} data-site-hide-empty>{CONTENT_DEFAULTS[k]}</span>)}
+    {promos.map((k) => <span data-site={k} data-site-hide-empty>{CONTENT_DEFAULTS[lang === 'en' ? (`${k}_en` as const) : k]}</span>)}
   </div>
 </div>
 

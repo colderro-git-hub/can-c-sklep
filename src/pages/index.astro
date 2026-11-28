@@ -48,7 +48,7 @@ const L = (p: string) => hrefL(lang, p);
 const [homeRows, faqRows, site] = await Promise.all([
   getPageContent(env, 'home', lang).catch(() => []),
   getPageContent(env, 'faq', lang).catch(() => []),
-  getSite(env).catch(() => null),
+  getSite(env, lang).catch(() => null),
 ]);
 const tokens = site ? { company: site.company, hours: site.hours, email: site.email, shippingTime: site.shippingTime } : {};
 const at = (key: string, fb: any, rows = homeRows): any => (getSection(rows, key) ?? fb);

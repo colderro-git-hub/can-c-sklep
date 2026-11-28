@@ -14,7 +14,24 @@ export const CONTENT_DEFAULTS = {
   noticeText: '',
   noticeFrom: '',         // ISO, puste = od razu
   noticeTo: '',           // ISO, puste = bez końca
+  // Wersja angielska (strony /en/); puste = tekst polski
+  promo1_en: 'Free delivery in Poland',
+  promo2_en: 'Up to 10% off with 2 and 4 packs',
+  promo3_en: 'Pay with BLIK and Przelewy24',
+  shippingTime_en: 'within 1 working day',
+  noticeText_en: '',
+  hours_en: '',
+  replyTime_en: '',
 };
+
+// Pola z wersją angielską (klucz_en w settings.site)
+export const EN_SITE_KEYS = ['promo1', 'promo2', 'promo3', 'shippingTime', 'noticeText', 'hours', 'replyTime'] as const;
+export function siteFor<T extends Record<string, any>>(s: T, lang: 'pl' | 'en'): T {
+  if (lang !== 'en') return s;
+  const out: any = { ...s };
+  for (const k of EN_SITE_KEYS) { const v = s[`${k}_en`]; if (typeof v === 'string' && v.trim()) out[k] = v; }
+  return out;
+}
 
 // Logo jako obraz (adres w Supabase Storage); puste = logo tekstowe. Zapisywane osobną akcją w panelu.
 // Favicon: osobno dla jasnego i ciemnego motywu przeglądarki + ikona Apple (ekran główny iPhone'a); serwowane przez /favicon/*.
@@ -43,7 +60,10 @@ export function isNoticeActive(s: Partial<Site>, now = Date.now()) {
   return true;
 }
 
-export async function getSite(env: Env): Promise<Site> {
+export async function getSite(env: Env, lang: 'pl' | 'en' = 'pl'): Promise<Site> {
+  return siteFor(await getSiteRaw(env), lang);
+}
+async function getSiteRaw(env: Env): Promise<Site> {
   if (cache && Date.now() - cache.at < 60_000) return { ...cache.value, noticeActive: isNoticeActive(cache.value) };
   try {
     const [row] = await db(env).select<{ value: Partial<Site> }>('settings?select=value&key=eq.site');

@@ -10,7 +10,8 @@ export const GET: APIRoute = async ({ locals, url }) => {
   try {
     const env = await getEnv(locals);
     // ?lang=en - nazwy produktów po angielsku (koszyk, zamówienie, konto w wersji EN)
-    const [list, site] = await Promise.all([getCatalogL(env, url.searchParams.get('lang') === 'en' ? 'en' : 'pl'), getSite(env)]);
+    const lng = url.searchParams.get('lang') === 'en' ? 'en' : 'pl';
+    const [list, site] = await Promise.all([getCatalogL(env, lng), getSite(env, lng)]);
     const body = list.map((p) => ({
       slug: p.id, name: p.name, size: p.subtitle || '', price: p.current, regular: p.price, onSale: p.onSale,
       bundles: p.bundles, avail: p.avail, image: p.images[0]?.url || null, imageAlt: p.images[0]?.alt || p.name,

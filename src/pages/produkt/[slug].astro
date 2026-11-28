@@ -24,7 +24,7 @@ const slug = Astro.params.slug || '';
 const data = await getProductPage(env, slug, langOf(Astro.locals)).catch((e) => { console.error('Karta produktu: ' + (e instanceof Error ? e.message : String(e))); return null; });
 if (!data) return new Response(null, { status: 404, statusText: 'Nie znaleziono' });
 const { product: p, reviews, related, dist } = data;
-const site = await getSite(env);
+const site = await getSite(env, langOf(Astro.locals));
 
 // Język strony (/en/ = angielski): teksty ze słownika, ceny i linki w tym języku
 const lang = langOf(Astro.locals);

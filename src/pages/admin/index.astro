@@ -695,6 +695,7 @@ import '../../styles/admin.css';
               <div class="code-form">
                 <label class="check code-form__wide"><input type="checkbox" name="noticeEnabled" /> Pokazuj komunikat</label>
                 <label class="field code-form__wide">Treść<input class="input" name="noticeText" maxlength="300" /></label>
+                <label class="field code-form__wide">Treść po angielsku (EN, puste = tekst polski)<input class="input" name="noticeText_en" maxlength="300" /></label>
                 <label class="field">Pokazuj od (opcjonalnie)<input class="input" name="noticeFrom" type="datetime-local" /></label>
                 <label class="field">Pokazuj do (opcjonalnie)<input class="input" name="noticeTo" type="datetime-local" /></label>
               </div>
@@ -706,7 +707,11 @@ import '../../styles/admin.css';
                 <label class="field">Pasek - tekst 2<input class="input" name="promo2" maxlength="80" /></label>
                 <label class="field">Pasek - tekst 3<input class="input" name="promo3" maxlength="80" /></label>
                 <label class="field">Czas wysyłki<input class="input" name="shippingTime" maxlength="80" placeholder="w ciągu 1 dnia roboczego" /></label>
-                <p class="muted code-form__wide">Puste pole paska = tekst się nie pokazuje. Czas wysyłki wstawiamy do zdania „Zamówienia wysyłamy …” w FAQ, formach dostawy, regulaminie, na karcie produktu i w mailu.</p>
+                <label class="field">Pasek - tekst 1 (EN)<input class="input" name="promo1_en" maxlength="80" /></label>
+                <label class="field">Pasek - tekst 2 (EN)<input class="input" name="promo2_en" maxlength="80" /></label>
+                <label class="field">Pasek - tekst 3 (EN)<input class="input" name="promo3_en" maxlength="80" /></label>
+                <label class="field">Czas wysyłki (EN)<input class="input" name="shippingTime_en" maxlength="80" placeholder="within 1 working day" /></label>
+                <p class="muted code-form__wide">Pola EN pokazują się na stronach /en/ (puste = tekst polski). Puste pole paska = tekst się nie pokazuje. Czas wysyłki wstawiamy do zdania „Zamówienia wysyłamy …” w FAQ, formach dostawy, regulaminie, na karcie produktu i w mailu.</p>
               </div>
             </div>
             <div class="card">
@@ -716,6 +721,8 @@ import '../../styles/admin.css';
                 <label class="field">Telefon<input class="input" name="phone" type="tel" placeholder="puste = nie pokazuj" /></label>
                 <label class="field">Godziny obsługi<input class="input" name="hours" placeholder="pon.-pt., 9:00-17:00" /></label>
                 <label class="field">Czas odpowiedzi<input class="input" name="replyTime" placeholder="w ciągu 24 h" /></label>
+                <label class="field">Godziny obsługi (EN)<input class="input" name="hours_en" placeholder="Mon-Fri, 9:00-17:00" /></label>
+                <label class="field">Czas odpowiedzi (EN)<input class="input" name="replyTime_en" placeholder="within 24 hours" /></label>
                 <label class="field code-form__wide">Facebook<input class="input" name="facebook" type="url" placeholder="https://www.facebook.com/..." /></label>
                 <h3 class="card__title code-form__wide">Dane firmy</h3>
                 <label class="field code-form__wide">Nazwa firmy<input class="input" name="company" required /></label>

@@ -22,7 +22,7 @@ const env = await getEnv(Astro.locals);
 const rv = await getReviewSummary(env);
 const [faqRows, siteDb] = await Promise.all([
   getPageContent(env, 'faq', lang).catch(() => []),
-  getSite(env).catch(() => null),
+  getSite(env, lang).catch(() => null),
 ]);
 const tokens = { shippingTime: siteDb?.shippingTime ?? '' };
 const slugify = (t: string) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ł/g, 'l').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);

@@ -43,7 +43,7 @@ let site: Record<string, any> = {};
 try {
   const env = await getEnv(Astro.locals);
   seo = await getSeo(env);
-  if (env.SUPABASE_URL) site = await getSite(env);
+  if (env.SUPABASE_URL) site = await getSite(env, langOf(Astro.locals));
 } catch { /* strona statyczna */ }
 const ov = seo.pages[seoPath(Astro.url.pathname)] ?? {};
 const title: string = ov.title || Astro.props.title;
@@ -170,8 +170,11 @@ const crumbLd = !noindex && trail.length && orgData(seo, site).breadcrumbs ? bre
       type SiteData = Record<string, string>;
       const KEY = 'canc-site-v1';
       const apply = (s: SiteData) => {
+        const EN = document.documentElement.lang === 'en';
         document.querySelectorAll<HTMLElement>('[data-site]').forEach((el) => {
-          const v = s[el.dataset.site!];
+          const k = el.dataset.site!;
+          // Wersja angielska: pole „_en”, gdy wypełnione (inaczej tekst polski)
+          const v = EN && typeof s[`${k}_en`] === 'string' && s[`${k}_en`].trim() ? s[`${k}_en`] : s[k];
           if (typeof v !== 'string') return;
           if (v) { el.textContent = v.replace(/[\u2013\u2014]/g, '-'); el.hidden = false; }
           else if (el.hasAttribute('data-site-hide-empty')) el.hidden = true;
