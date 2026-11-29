@@ -128,6 +128,7 @@ settingsForm.addEventListener('submit', async (e) => {
   const fd = new FormData(settingsForm);
   const body: Record<string, unknown> = Object.fromEntries([...fd.entries()].map(([k, v]) => [k, String(v)]));
   body.noticeEnabled = fd.get('noticeEnabled') !== null;
+  body.enIndexable = fd.get('enIndexable') !== null ? 'true' : '';
   for (const k of ['noticeFrom', 'noticeTo']) if (body[k]) body[k] = new Date(String(body[k])).toISOString();
   try { await api('/api/admin/ustawienia', body); toast('Zapisano ustawienia.'); loadSettings(); }
   catch (err) { toast((err as Error).message, true); }

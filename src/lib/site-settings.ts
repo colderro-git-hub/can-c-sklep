@@ -22,6 +22,7 @@ export const CONTENT_DEFAULTS = {
   noticeText_en: '',
   hours_en: '',
   replyTime_en: '',
+  enIndexable: '',        // 'true' = wersja /en/ widoczna w Google (sitemap, hreflang, bez noindex)
 };
 
 // Pola z wersją angielską (klucz_en w settings.site)

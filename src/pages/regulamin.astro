@@ -1,4 +1,9 @@
 ---
+import { langOf } from '../lib/i18n';
+import TermsEn from '../components/legal-en/TermsEn.astro';
+const lang = langOf(Astro.locals);
+// Wersja angielska (szkic do weryfikacji przez prawnika)
+const tocEn = [{"id": "s1", "title": "§1 General provisions"}, {"id": "s2", "title": "§2 Definitions"}, {"id": "s3", "title": "§3 Electronic services"}, {"id": "s4", "title": "§4 Customer account"}, {"id": "s5", "title": "§5 Orders and contract"}, {"id": "s6", "title": "§6 Prices, discounts and codes"}, {"id": "s7", "title": "§7 Payments"}, {"id": "s8", "title": "§8 Delivery"}, {"id": "s9", "title": "§9 Withdrawal"}, {"id": "s10", "title": "§10 Complaints"}, {"id": "s11", "title": "§11 Reviews"}, {"id": "s12", "title": "§12 Personal data"}, {"id": "s13", "title": "§13 Final provisions"}];
 export const prerender = false; // SEO (tytuł, opis, obraz) edytowane w panelu działa od razu
 import InfoPage from '../components/InfoPage.astro';
 import { CONTENT_DEFAULTS } from '../lib/site-settings';
@@ -19,6 +24,11 @@ const toc = [
   { id: 's13', title: '§13 Postanowienia końcowe' },
 ];
 ---
+{lang === 'en' ? (
+<InfoPage title="Terms and conditions" description="Terms and conditions of the can-c.pl online shop: orders, payments, delivery, returns, complaints and customer account." toc={tocEn} legal>
+  <TermsEn />
+</InfoPage>
+) : (
 <InfoPage title="Regulamin" description="Regulamin sklepu internetowego can-c.pl: zamówienia, płatności, dostawa, zwroty, reklamacje i konto klienta." toc={toc} legal>
   <section id="s1">
     <h2>§1 Postanowienia ogólne</h2>
@@ -134,3 +144,4 @@ const toc = [
     </ol>
   </section>
 </InfoPage>
+)}

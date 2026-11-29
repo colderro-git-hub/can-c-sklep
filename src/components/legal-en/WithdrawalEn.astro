@@ -1,0 +1,87 @@
+---
+// Zwroty i reklamacje - wersja angielska (szkic do weryfikacji). Formularz działa tak samo jak polski (skrypt na stronie).
+import { site } from '../../config';
+---
+<section id="odstapienie">
+  <h2>Withdraw from the purchase online</h2>
+  <p>Fill in the form. We will immediately send a confirmation of receipt of your statement to your e-mail.</p>
+  <form class="wd" data-wd novalidate>
+    <div class="grid2">
+      <label class="field">Order number<input class="input" name="number" inputmode="numeric" required placeholder="e.g. 18790" /></label>
+      <label class="field">E-mail used for the order<input class="input" name="email" type="email" autocomplete="email" required /></label>
+    </div>
+    <label class="field">Full name<input class="input" name="name" autocomplete="name" required maxlength="120" /></label>
+    <fieldset class="fs">
+      <legend>I withdraw from the contract for</legend>
+      <label class="check"><input type="radio" name="scope" value="all" checked /> the whole order</label>
+      <label class="check"><input type="radio" name="scope" value="part" /> part of the order</label>
+      <label class="field" data-part hidden>Which products (and how many)?<input class="input" name="items" maxlength="300" /></label>
+    </fieldset>
+    <label class="field">Notes (optional)<textarea class="input textarea" name="note" rows="3" maxlength="1000"></textarea></label>
+    <label class="hp" aria-hidden="true">Website<input type="text" name="website" tabindex="-1" autocomplete="off" /></label>
+    <button class="btn btn--lg">I withdraw from the purchase</button>
+    <p class="msg" role="status" data-wd-msg></p>
+  </form>
+</section>
+
+<section id="zasady">
+  <h2>Right of withdrawal - rules</h2>
+  <p>If you buy as a consumer (or as a business with consumer rights - a sole trader for whom the purchase is not of a professional nature), you can withdraw from the contract within <strong>14 days</strong> without giving a reason. The period runs from the day on which you or a person you designated (other than the carrier) received the product.</p>
+  <p>It is enough to send us a statement before the deadline: using the form above, by e-mail to <a href={`mailto:${site.email}`} data-site-href="mailto:{email}"><span data-site="email">{site.email}</span></a>, via <a href="/en/account/">your account</a> (“Write about this order” → Return) or by post to: <span data-site="company">{site.company}</span>, <span data-site="address">{site.address}</span>. You can use the <a href="#wzor">model form</a>, but it is not mandatory.</p>
+</section>
+
+<section id="wyjatki">
+  <h2>When the right does not apply</h2>
+  <p>The right of withdrawal does not apply to products supplied in sealed packaging which cannot be returned after opening for health protection or hygiene reasons, if the packaging was opened after delivery (Article 38(1)(5) of the Polish Consumer Rights Act).</p>
+  <p><strong>This applies to eye drops and capsules: products can be returned only in intact, factory-sealed packaging.</strong> If an opened product is faulty, please use the <a href="#reklamacje">complaint procedure</a>.</p>
+</section>
+
+<section id="zwrot">
+  <h2>How to send the product back</h2>
+  <ol>
+    <li>The easiest way: the <a href={site.returnsUrl} data-site-href="{returnsUrl}" target="_blank" rel="noopener">quick returns form</a> - generate a label and send the parcel from a Parcel Locker or a collection point.</li>
+    <li>Or send the parcel yourself to: <strong><span data-site="company">{site.company}</span>, <span data-site="address">{site.address}</span></strong>.</li>
+  </ol>
+  <p>Send the product back within 14 days of submitting the statement and protect it from damage. You bear the direct cost of returning the product. We do not accept cash-on-delivery parcels.</p>
+</section>
+
+<section id="pieniadze">
+  <h2>Refund</h2>
+  <p>We will refund all payments, including the cost of the cheapest delivery offered, no later than 14 days after receiving your statement. We refund <strong>using the same method you paid with</strong> (e.g. to the account or card used with Przelewy24), unless we agree on another method, at no extra cost to you.</p>
+  <p>We may withhold the refund until we receive the product or proof that it has been sent, whichever is earlier.</p>
+</section>
+
+<section id="reklamacje">
+  <h2>Complaints</h2>
+  <p>We are responsible for the conformity of the product with the contract. If the product is faulty, damaged or not as ordered, report it via <a href="/en/account/">your account</a> (“Write about this order” → Complaint), by e-mail to <a href={`mailto:${site.email}`} data-site-href="mailto:{email}"><span data-site="email">{site.email}</span></a> or by post. Describe the problem and - if possible - attach a photo.</p>
+  <p>We will reply within <strong>14 days</strong>. As a consumer you can request a replacement or - if a replacement is impossible or ineffective - a price reduction or withdrawal from the contract. We are liable for any lack of conformity that becomes apparent within 2 years of delivery.</p>
+  <p>In the event of a dispute, consumers in Poland can get help from a municipal or district consumer ombudsman or the Provincial Trade Inspection. Information about out-of-court dispute resolution: <a href="https://polubowne.uokik.gov.pl" target="_blank" rel="noopener">polubowne.uokik.gov.pl</a>.</p>
+</section>
+
+<section id="wzor">
+  <h2>Model withdrawal form</h2>
+  <div class="card">
+    <p>To: <span data-site="company">{site.company}</span>, <span data-site="address">{site.address}</span>, e-mail: <span data-site="email">{site.email}</span></p>
+    <p>I/We(*) hereby give notice that I/We(*) withdraw from my/our(*) contract of sale of the following goods(*): ……………………</p>
+    <p>Ordered on(*) / received on(*): ……………………<br />Order number: ……………………<br />Name of consumer(s): ……………………<br />Address of consumer(s): ……………………</p>
+    <p>Signature of consumer(s) (only if this form is sent on paper): ……………………<br />Date: ……………………</p>
+    <p class="small">(*) Delete as appropriate.</p>
+  </div>
+</section>
+
+<style>
+/* Te same style formularza co na stronie polskiej (style strony są lokalne, więc powtórzone tutaj) */
+  .wd { display: flex; flex-direction: column; gap: 16px; padding: var(--s-3); background: var(--c-gray-100); }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+  .fs { margin: 0; padding: 16px; border: 1px solid var(--c-gray-400); background: var(--c-white); display: flex; flex-direction: column; gap: 10px; }
+  .fs legend { padding: 0 6px; font-size: var(--fs-small); }
+  .fs [hidden] { display: none; }
+  .check { display: flex; gap: 10px; align-items: center; }
+  .check input { width: 18px; height: 18px; accent-color: var(--c-ink); }
+  .textarea { height: auto; padding: 12px 16px; resize: vertical; }
+  .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+  .wd .btn { align-self: flex-start; }
+  .msg:empty { display: none; }
+  .msg--ok { color: var(--c-ok); }
+  .msg--err { color: var(--c-err); }
+</style>

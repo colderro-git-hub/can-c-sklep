@@ -1,0 +1,118 @@
+---
+// Regulamin - wersja angielska (szkic tłumaczenia do weryfikacji przez prawnika). Wiążąca jest wersja polska, dopóki prawnik nie zdecyduje inaczej.
+import { CONTENT_DEFAULTS } from '../../lib/site-settings';
+import { site } from '../../config';
+---
+<section id="s1">
+  <h2>§1 General provisions</h2>
+  <ol>
+    <li>These Terms and Conditions set out the rules for using the online shop can-c.pl (the “Shop”) and for concluding sales contracts.</li>
+    <li>The Shop is run by <span data-site="company">{site.company}</span>, <span data-site="address">{site.address}</span>, tax ID (NIP) <span data-site="nip">{site.nip}</span>, REGON <span data-site="regon">{site.regon}</span> (the “Seller”). Contact: <a href={`mailto:${site.email}`} data-site-href="mailto:{email}"><span data-site="email">{site.email}</span></a>, the form on the <a href="/en/contact/">Contact</a> page, postal address as above.</li>
+    <li>These Terms are available free of charge on the Shop website in a form that allows them to be downloaded, saved and printed.</li>
+    <li>The Shop sells products to consumers and businesses. Deliveries are currently made to addresses in Poland.</li>
+  </ol>
+</section>
+
+<section id="s2">
+  <h2>§2 Definitions</h2>
+  <ul>
+    <li><strong>Customer</strong> - a natural person, legal person or organisational unit with legal capacity that uses the Shop.</li>
+    <li><strong>Consumer</strong> - a natural person who enters into a legal transaction with the Seller that is not directly related to their business or professional activity.</li>
+    <li><strong>Business with consumer rights</strong> - a natural person concluding a contract directly related to their business activity where the contract shows it is not of a professional nature for them (in particular in the light of the business activity entered in CEIDG); to the extent provided for in the Polish Consumer Rights Act, they have the rights of a consumer.</li>
+    <li><strong>Account</strong> - an electronic service giving access to the order history, saved details and discount codes.</li>
+    <li><strong>Order</strong> - the Customer's declaration of intent aimed at concluding a sales contract.</li>
+  </ul>
+</section>
+
+<section id="s3">
+  <h2>§3 Electronic services</h2>
+  <ol>
+    <li>The Seller provides the following free of charge: the order form, the Account, the contact form, the withdrawal form and - with consent - the newsletter.</li>
+    <li>To use the Shop you need a device with internet access, an up-to-date web browser with JavaScript and cookies enabled, and an active e-mail address.</li>
+    <li>The Customer may not provide unlawful content or act in a way that disrupts the operation of the Shop.</li>
+    <li>Contracts for form services are concluded for the time needed to complete them; contracts for the Account and the newsletter - for an indefinite period. The Customer may terminate them at any time (Account - by a message to the Seller, newsletter - via the link in a message or in the Account settings).</li>
+    <li>Complaints about electronic services can be sent to the Seller's e-mail address; the Seller replies within 14 days.</li>
+  </ol>
+</section>
+
+<section id="s4">
+  <h2>§4 Customer account</h2>
+  <ol>
+    <li>Creating an Account is voluntary and free. Orders can also be placed without an Account.</li>
+    <li>Signing in is password-free - the Customer receives a one-time code or link at their e-mail address. The Customer is responsible for securing access to their mailbox.</li>
+    <li>After the first sign-in, the Account is linked to orders previously placed from the same e-mail address, including in the previous version of the Shop.</li>
+  </ol>
+</section>
+
+<section id="s5">
+  <h2>§5 Orders and conclusion of the contract</h2>
+  <ol>
+    <li>Orders can be placed 24 hours a day. The Customer chooses products and a delivery method, enters their details, accepts these Terms and clicks “Order and pay”, which means an obligation to pay.</li>
+    <li>Before placing the order, the Customer sees a summary: products, total price including taxes, delivery cost and discounts.</li>
+    <li>The sales contract is concluded when the Customer receives the e-mail confirming acceptance of the order, sent after the payment has been received. This message confirms the conclusion of the contract on a durable medium.</li>
+    <li>The contract is concluded in the language of the version of the Shop used by the Customer (Polish or English).</li>
+  </ol>
+</section>
+
+<section id="s6">
+  <h2>§6 Prices, discounts and discount codes</h2>
+  <ol>
+    <li>Prices are given in Polish zloty (PLN) and include VAT. The price at the time of placing the order is binding.</li>
+    <li>When a price is reduced, the Shop also shows the lowest price from the 30 days before the reduction.</li>
+    <li>Promotions - quantity discounts (e.g. when buying several packs) and discounts on product sets - are applied automatically in the cart, on the terms shown on the product page and in the cart. One promotional discount applies to each item; where promotions overlap, the option more favourable to the Customer is applied.</li>
+    <li>Discount codes may have an expiry date, a minimum order value, a usage limit or be assigned to a specific Customer - the conditions are given with the code. One code can be used per order; a code can be combined with promotions unless stated otherwise for the promotion. Codes cannot be exchanged for cash. A code is used up when the order is paid.</li>
+  </ol>
+</section>
+
+<section id="s7">
+  <h2>§7 Payments</h2>
+  <ol>
+    <li>Payment is made in advance: by BLIK, through Przelewy24 (PayPro S.A.) - payment card, fast transfer and other available methods - or by traditional bank transfer. Details: <a href="/en/payment-methods/">Payment methods</a>.</li>
+    <li>Orders paid online that remain unpaid for 24 hours are cancelled.</li>
+    <li>The Seller issues a proof of sale; at the Customer's request - a VAT invoice with the details given in the order.</li>
+  </ol>
+</section>
+
+<section id="s8">
+  <h2>§8 Delivery</h2>
+  <ol>
+    <li>Delivery within Poland is free: to an InPost Parcel Locker or by InPost courier. Details: <a href="/en/delivery/">Delivery</a>.</li>
+    <li>The Seller dispatches the order <span data-site="shippingTime">{CONTENT_DEFAULTS.shippingTime_en}</span> after the payment has been received.</li>
+    <li>After dispatch the Customer receives an e-mail with the tracking number.</li>
+  </ol>
+</section>
+
+<section id="s9">
+  <h2>§9 Withdrawal from the contract</h2>
+  <ol>
+    <li>Consumers and businesses with consumer rights may withdraw from the contract within 14 days without giving a reason. Rules, exceptions (including products in sealed packaging opened after delivery for health protection reasons), the online form and the model statement: <a href="/en/withdrawal/">Returns and complaints</a>.</li>
+  </ol>
+</section>
+
+<section id="s10">
+  <h2>§10 Complaints</h2>
+  <ol>
+    <li>The Seller is liable to consumers and businesses with consumer rights for any lack of conformity of the goods with the contract that becomes apparent within 2 years of delivery, under the Polish Consumer Rights Act. Towards other businesses, liability under the statutory warranty is excluded to the extent permitted by law.</li>
+    <li>Complaints can be submitted via the Account, by e-mail or by post. The Seller replies within 14 days.</li>
+    <li>Consumers may use out-of-court dispute resolution, including help from consumer ombudsmen and the Provincial Trade Inspection. Information: <a href="https://polubowne.uokik.gov.pl" target="_blank" rel="noopener">polubowne.uokik.gov.pl</a>.</li>
+  </ol>
+</section>
+
+<section id="s11">
+  <h2>§11 Product reviews</h2>
+  <p>Reviews are published after moderation. Reviews marked “Verified purchase” come from Customers whose purchase of the product in the Shop has been confirmed on the basis of the order (e.g. via the link sent after the order was dispatched). Other reviews are not verified for a purchase. We publish all honest reviews, including critical ones.</p>
+</section>
+
+<section id="s12">
+  <h2>§12 Personal data</h2>
+  <p>The Seller is the data controller. The rules for processing personal data and cookies are described in the <a href="/en/privacy-policy/">Privacy policy</a>.</p>
+</section>
+
+<section id="s13">
+  <h2>§13 Final provisions</h2>
+  <ol>
+    <li>Matters not covered by these Terms are governed by Polish law, in particular the Civil Code, the Consumer Rights Act and the Act on the Provision of Electronic Services. These Terms do not limit consumer rights under mandatory provisions of law, including the law of the consumer's country of residence where it applies.</li>
+    <li>The Seller may amend these Terms for important reasons (changes in the law, changes in payment or delivery methods, new Shop features), informing about it on the website at least 14 days in advance. Orders placed before the change are governed by the previous version.</li>
+    <li>Previous versions of these Terms are available on request.</li>
+  </ol>
+</section>

@@ -1,4 +1,9 @@
 ---
+import { langOf } from '../lib/i18n';
+import DeliveryEn from '../components/legal-en/DeliveryEn.astro';
+const lang = langOf(Astro.locals);
+// Wersja angielska (szkic do weryfikacji przez prawnika)
+const tocEn = [{"id": "koszty", "title": "Delivery costs"}, {"id": "paczkomat", "title": "InPost Parcel Locker 24/7"}, {"id": "kurier", "title": "Courier"}, {"id": "czas", "title": "Processing time"}, {"id": "sledzenie", "title": "Parcel tracking"}, {"id": "odbior", "title": "Collection and damage"}];
 export const prerender = false; // SEO (tytuł, opis, obraz) edytowane w panelu działa od razu
 import InfoPage from '../components/InfoPage.astro';
 import { CONTENT_DEFAULTS } from '../lib/site-settings';
@@ -11,6 +16,11 @@ const toc = [
   { id: 'odbior', title: 'Odbiór i uszkodzenia' },
 ];
 ---
+{lang === 'en' ? (
+<InfoPage title="Delivery" description="Free delivery in Poland: InPost Parcel Locker 24/7 and InPost courier. Processing time and parcel tracking at the Can-C shop." lead="All orders in Poland are delivered free of charge - to an InPost Parcel Locker or by InPost courier." toc={tocEn}>
+  <DeliveryEn />
+</InfoPage>
+) : (
 <InfoPage title="Formy dostawy" description="Darmowa dostawa w Polsce: InPost Paczkomat 24/7 i kurier InPost. Czas realizacji i śledzenie przesyłek w sklepie Can-C." lead="Wszystkie zamówienia w Polsce wysyłamy za darmo - do Paczkomatu InPost albo kurierem InPost." toc={toc}>
   <section id="koszty">
     <h2>Koszty dostawy</h2>
@@ -52,3 +62,4 @@ const toc = [
     <p>Jeśli paczka jest widocznie uszkodzona, poproś kuriera o spisanie protokołu szkody albo zgłoś to w aplikacji InPost, a potem <a href="/kontakt/">napisz do nas</a>. Szybko wyślemy nowy produkt.</p>
   </section>
 </InfoPage>
+)}

@@ -1,4 +1,9 @@
 ---
+import { langOf } from '../lib/i18n';
+import WithdrawalEn from '../components/legal-en/WithdrawalEn.astro';
+const lang = langOf(Astro.locals);
+// Wersja angielska (szkic do weryfikacji przez prawnika)
+const tocEn = [{"id": "odstapienie", "title": "Withdraw online"}, {"id": "zasady", "title": "Right of withdrawal - rules"}, {"id": "wyjatki", "title": "When it does not apply"}, {"id": "zwrot", "title": "How to send it back"}, {"id": "pieniadze", "title": "Refund"}, {"id": "reklamacje", "title": "Complaints"}, {"id": "wzor", "title": "Model form"}];
 export const prerender = false; // SEO (tytuł, opis, obraz) edytowane w panelu działa od razu
 import InfoPage from '../components/InfoPage.astro';
 import { site } from '../config';
@@ -12,6 +17,11 @@ const toc = [
   { id: 'wzor', title: 'Wzór formularza' },
 ];
 ---
+{lang === 'en' ? (
+<InfoPage title="Returns and complaints" description="Withdrawal from the purchase within 14 days, returning products and complaints at the Can-C shop. Online withdrawal form." lead="You have 14 days to withdraw from the purchase without giving a reason. The quickest way is the form below." toc={tocEn} legal>
+  <WithdrawalEn />
+</InfoPage>
+) : (
 <InfoPage title="Zwroty i reklamacje" description="Odstąpienie od umowy w 14 dni, zwrot produktu i reklamacje w sklepie Can-C. Formularz odstąpienia online." lead="Masz 14 dni na odstąpienie od umowy bez podawania przyczyny. Najszybciej zrobisz to formularzem poniżej." toc={toc} legal>
   <section id="odstapienie">
     <h2>Odstąp od umowy online</h2>
@@ -80,9 +90,11 @@ const toc = [
     </div>
   </section>
 </InfoPage>
+)}
 
 <script>
-  const form = document.querySelector<HTMLFormElement>('[data-wd]');
+  const EN = document.documentElement.lang === 'en';
+const form = document.querySelector<HTMLFormElement>('[data-wd]');
   if (form) {
     const part = form.querySelector<HTMLElement>('[data-part]')!;
     const msg = form.querySelector<HTMLElement>('[data-wd-msg]')!;
@@ -93,13 +105,13 @@ const toc = [
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       const fd = new FormData(form);
-      msg.className = 'msg'; msg.textContent = 'Wysyłanie…';
+      msg.className = 'msg'; msg.textContent = EN ? 'Sending…' : 'Wysyłanie…';
       try {
         const res = await fetch('/api/odstapienie', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.fromEntries(fd.entries())) });
         const d = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(d.error || 'Nie udało się wysłać. Napisz do nas e-mail.');
+        if (!res.ok) throw new Error(d.error || (EN ? 'Could not send. Please send us an e-mail.' : 'Nie udało się wysłać. Napisz do nas e-mail.'));
         msg.className = 'msg msg--ok';
-        msg.textContent = `Przyjęliśmy oświadczenie o odstąpieniu od zamówienia nr ${d.number}. Potwierdzenie wysłaliśmy na Twój e-mail.`;
+        msg.textContent = EN ? `We have received your withdrawal statement for order no. ${d.number}. A confirmation has been sent to your e-mail.` : `Przyjęliśmy oświadczenie o odstąpieniu od zamówienia nr ${d.number}. Potwierdzenie wysłaliśmy na Twój e-mail.`;
         form.reset(); part.hidden = true;
       } catch (err) { msg.className = 'msg msg--err'; msg.textContent = (err as Error).message; }
     });

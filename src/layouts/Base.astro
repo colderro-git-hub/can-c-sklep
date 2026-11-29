@@ -45,7 +45,10 @@ try {
   seo = await getSeo(env);
   if (env.SUPABASE_URL) site = await getSite(env, langOf(Astro.locals));
 } catch { /* strona statyczna */ }
-const ov = seo.pages[seoPath(Astro.url.pathname)] ?? {};
+// Wersja EN: tytuł i opis z kodu (po angielsku); z panelu SEO tylko „Nie indeksuj” i obraz
+const ovPl = seo.pages[seoPath(Astro.url.pathname)] ?? {};
+const ov = lang === 'en' ? { noindex: ovPl.noindex, ogImage: ovPl.ogImage } as typeof ovPl : ovPl;
+const enLive = (site as any).enIndexable === 'true';
 const title: string = ov.title || Astro.props.title;
 const description: string = ov.description || Astro.props.description;
 const noindex = Astro.props.noindex || ov.noindex === true;
@@ -58,7 +61,7 @@ const path = seoPath(Astro.url.pathname);
 const orgLd = !noindex && site.company && (path === '/' || path === '/o-nas/') ? orgJsonLd(seo, site) : null;
 const reg = SEO_PAGES.find((p) => p.path === path);
 const trail = Astro.props.crumbs ?? (reg && path !== '/' ? [{ name: reg.label, path }] : []);
-const crumbLd = !noindex && trail.length && orgData(seo, site).breadcrumbs ? breadcrumbJsonLd([{ name: 'Strona główna', path: '/' }, ...trail]) : null;
+const crumbLd = !noindex && lang !== 'en' && trail.length && orgData(seo, site).breadcrumbs ? breadcrumbJsonLd([{ name: 'Strona główna', path: '/' }, ...trail]) : null;
 
 ---
 <!doctype html>
@@ -106,11 +109,11 @@ const crumbLd = !noindex && trail.length && orgData(seo, site).breadcrumbs ? bre
     <title>{title}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
-    {!noindex && <link rel="alternate" hreflang="pl" href={new URL(plPath, 'https://can-c.pl')} />}
-    {!noindex && <link rel="alternate" hreflang="en" href={new URL(enPath, 'https://can-c.pl')} />}
-    {!noindex && <link rel="alternate" hreflang="x-default" href={new URL(plPath, 'https://can-c.pl')} />}
+    {!noindex && enLive && <link rel="alternate" hreflang="pl" href={new URL(plPath, 'https://can-c.pl')} />}
+    {!noindex && enLive && <link rel="alternate" hreflang="en" href={new URL(enPath, 'https://can-c.pl')} />}
+    {!noindex && enLive && <link rel="alternate" hreflang="x-default" href={new URL(plPath, 'https://can-c.pl')} />}
     <!-- Do startu sklepu staging nie może trafić do Google. W dniu startu: zmienna builda PUBLIC_SITE_INDEXABLE=true -->
-    {(noindex || lang === 'en' || import.meta.env.PUBLIC_SITE_INDEXABLE !== 'true') && <meta name="robots" content="noindex, nofollow" />}
+    {(noindex || (lang === 'en' && !enLive) || import.meta.env.PUBLIC_SITE_INDEXABLE !== 'true') && <meta name="robots" content="noindex, nofollow" />}
     {noReferrer && <meta name="referrer" content="no-referrer" />}
     <meta property="og:type" content={ogType} />
     <meta property="og:locale" content={lang === 'en' ? 'en_GB' : 'pl_PL'} />

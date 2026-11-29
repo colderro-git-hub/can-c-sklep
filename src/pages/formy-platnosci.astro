@@ -1,4 +1,9 @@
 ---
+import { langOf } from '../lib/i18n';
+import PaymentsEn from '../components/legal-en/PaymentsEn.astro';
+const lang = langOf(Astro.locals);
+// Wersja angielska (szkic do weryfikacji przez prawnika)
+const tocEn = [{"id": "metody", "title": "Available methods"}, {"id": "jak", "title": "How payment works"}, {"id": "bezpieczenstwo", "title": "Security"}, {"id": "faktura", "title": "Invoice"}, {"id": "problemy", "title": "Payment problems"}];
 export const prerender = false; // SEO (tytuł, opis, obraz) edytowane w panelu działa od razu
 import InfoPage from '../components/InfoPage.astro';
 const toc = [
@@ -9,6 +14,11 @@ const toc = [
   { id: 'problemy', title: 'Problem z płatnością' },
 ];
 ---
+{lang === 'en' ? (
+<InfoPage title="Payment methods" description="Payments at the Can-C shop: BLIK on the checkout page, card and fast transfer via Przelewy24, or traditional bank transfer." lead="Pay online in seconds - most often with BLIK, directly on our checkout page." toc={tocEn}>
+  <PaymentsEn />
+</InfoPage>
+) : (
 <InfoPage title="Formy płatności" description="Płatności w sklepie Can-C: BLIK, szybki przelew, karta płatnicza, Apple Pay i Google Pay przez Przelewy24." lead="Płacisz online w bezpiecznym serwisie Przelewy24 - najczęściej BLIK-iem, w kilka sekund." toc={toc}>
   <section id="metody">
     <h2>Dostępne metody</h2>
@@ -47,3 +57,4 @@ const toc = [
     <p>Jeśli pieniądze zostały pobrane, a nie dostałeś potwierdzenia, nie płać drugi raz - <a href="/kontakt/">napisz do nas</a> z numerem zamówienia. Sprawdzimy płatność bezpośrednio w Przelewy24.</p>
   </section>
 </InfoPage>
+)}

@@ -1,4 +1,9 @@
 ---
+import { langOf } from '../lib/i18n';
+import PrivacyEn from '../components/legal-en/PrivacyEn.astro';
+const lang = langOf(Astro.locals);
+// Wersja angielska (szkic do weryfikacji przez prawnika)
+const tocEn = [{"id": "p1", "title": "Data controller"}, {"id": "p2", "title": "Purposes and legal bases"}, {"id": "p3", "title": "Data recipients"}, {"id": "p4", "title": "Transfers outside the EEA"}, {"id": "p5", "title": "Retention period"}, {"id": "p6", "title": "Your rights"}, {"id": "p7", "title": "Cookies"}, {"id": "p8", "title": "Security"}, {"id": "p9", "title": "Changes to this policy"}];
 export const prerender = false; // SEO (tytuł, opis, obraz) edytowane w panelu działa od razu
 import InfoPage from '../components/InfoPage.astro';
 import { site } from '../config';
@@ -14,6 +19,11 @@ const toc = [
   { id: 'p9', title: 'Zmiany polityki' },
 ];
 ---
+{lang === 'en' ? (
+<InfoPage title="Privacy policy" description="Privacy and cookie policy of the can-c.pl shop: what data we collect, why, who we share it with and what rights you have." lead="We collect only the data needed to process orders and run your account. We never sell it." toc={tocEn} legal>
+  <PrivacyEn />
+</InfoPage>
+) : (
 <InfoPage title="Polityka prywatności" description="Polityka prywatności i plików cookies sklepu can-c.pl: jakie dane zbieramy, w jakim celu, komu je powierzamy i jakie masz prawa." lead="Zbieramy tylko dane potrzebne do realizacji zamówień i obsługi Twojego konta. Nie sprzedajemy ich nikomu." toc={toc} legal>
   <section id="p1">
     <h2>Administrator danych</h2>
@@ -100,3 +110,4 @@ const toc = [
     <p>Politykę aktualizujemy, gdy zmieniają się przepisy lub sposób działania sklepu. Aktualna wersja jest zawsze dostępna na tej stronie wraz z datą obowiązywania.</p>
   </section>
 </InfoPage>
+)}

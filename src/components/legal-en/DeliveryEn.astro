@@ -1,0 +1,42 @@
+---
+// Formy dostawy - wersja angielska (szkic do sprawdzenia). Treść odpowiada stronie polskiej.
+import { CONTENT_DEFAULTS } from '../../lib/site-settings';
+---
+<section id="koszty">
+  <h2>Delivery costs</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Delivery method</th><th>Cost</th><th>Delivery time after dispatch</th></tr></thead>
+    <tbody>
+      <tr><td>InPost Parcel Locker 24/7</td><td><strong>PLN 0.00</strong></td><td>usually 1 working day</td></tr>
+      <tr><td>InPost courier</td><td><strong>PLN 0.00</strong></td><td>usually 1-2 working days</td></tr>
+    </tbody>
+  </table></div>
+  <p>Delivery is free for every order within Poland, with no minimum order value. We currently deliver to addresses in Poland only.</p>
+</section>
+
+<section id="paczkomat">
+  <h2>InPost Parcel Locker 24/7</h2>
+  <p>When ordering, you choose a Parcel Locker on the map or enter its code (e.g. WRO01M). When the parcel arrives, InPost sends you a text message and an e-mail with a collection code. You can collect the parcel at any time, also using the InPost Mobile app - no queues and no delivery notices.</p>
+  <p>You usually have 48 hours to collect the parcel after the notification; the time can be extended in the InPost app.</p>
+</section>
+
+<section id="kurier">
+  <h2>Courier</h2>
+  <p>The parcel is delivered by an InPost courier on working days to the address given in the order. On the day of delivery InPost sends you a delivery notification; if you are not at home, you can change the date or place of delivery using the link from InPost.</p>
+</section>
+
+<section id="czas">
+  <h2>Processing time</h2>
+  <p>Orders paid on working days are dispatched <span data-site="shippingTime">{CONTENT_DEFAULTS.shippingTime_en}</span>. Orders placed at the weekend or on a public holiday are dispatched on the next working day.</p>
+  <p>The total time from ordering to delivery is usually 2-3 working days.</p>
+</section>
+
+<section id="sledzenie">
+  <h2>Parcel tracking</h2>
+  <p>After dispatch you will receive an e-mail with the tracking number and a tracking link. You will also find the number and status in <a href="/en/account/">your account</a> next to the order.</p>
+</section>
+
+<section id="odbior">
+  <h2>Collection and damage</h2>
+  <p>If the parcel is visibly damaged, ask the courier to write a damage report or report it in the InPost app, and then <a href="/en/contact/">write to us</a>. We will send a new product quickly.</p>
+</section>

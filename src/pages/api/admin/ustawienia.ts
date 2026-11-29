@@ -117,7 +117,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
   v.nip = v.nip.replace(/\D/g, ''); v.regon = v.regon.replace(/\D/g, '');
 
   // Treści: pasek promocji, czas wysyłki, komunikat
-  const LIMITS: Record<string, number> = { promo1: 80, promo2: 80, promo3: 80, shippingTime: 80, noticeText: 300, promo1_en: 80, promo2_en: 80, promo3_en: 80, shippingTime_en: 80, noticeText_en: 300, hours_en: 200, replyTime_en: 200 };
+  const LIMITS: Record<string, number> = { promo1: 80, promo2: 80, promo3: 80, shippingTime: 80, noticeText: 300, promo1_en: 80, promo2_en: 80, promo3_en: 80, shippingTime_en: 80, noticeText_en: 300, hours_en: 200, replyTime_en: 200, enIndexable: 5 };
   for (const k of CONTENT_KEYS) v[k] = String(b[k] ?? '').replace(/[\r\n\t]+/g, ' ').trim().slice(0, LIMITS[k] ?? 40);
   // Walidacja GTM ID
   if (v.gtmId && !/^GTM-[A-Z0-9]{4,10}$/.test(v.gtmId)) return json(422, { error: 'Nieprawidłowy GTM ID. Format: GTM-XXXXXXX' });

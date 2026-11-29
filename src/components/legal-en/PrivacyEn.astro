@@ -1,0 +1,88 @@
+---
+// Polityka prywatności - wersja angielska (szkic do weryfikacji przez prawnika), uzupełniona o obecnych odbiorców danych.
+import { site } from '../../config';
+---
+<section id="p1">
+  <h2>Data controller</h2>
+  <p>The controller of your personal data is <strong><span data-site="company">{site.company}</span></strong>, <span data-site="address">{site.address}</span>, tax ID (NIP) <span data-site="nip">{site.nip}</span>. For any matters concerning personal data, write to <a href={`mailto:${site.email}`} data-site-href="mailto:{email}"><span data-site="email">{site.email}</span></a> or to our postal address.</p>
+</section>
+
+<section id="p2">
+  <h2>Purposes and legal bases</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Purpose</th><th>Data</th><th>Legal basis (GDPR)</th></tr></thead>
+    <tbody>
+      <tr><td>Order processing, payment, delivery</td><td>name, e-mail, phone, address or Parcel Locker, ordered products</td><td>Art. 6(1)(b) - performance of a contract</td></tr>
+      <tr><td>Customer account, order history, discount codes</td><td>e-mail, profile details, order history</td><td>Art. 6(1)(b)</td></tr>
+      <tr><td>Invoices and tax settlements</td><td>invoice details, tax ID</td><td>Art. 6(1)(c) - legal obligation</td></tr>
+      <tr><td>Complaints, returns, withdrawal from the contract</td><td>order details, content of the request</td><td>Art. 6(1)(b) and (c)</td></tr>
+      <tr><td>Replying to messages (form, e-mail, account messages)</td><td>e-mail, name, message content</td><td>Art. 6(1)(f) - legitimate interest</td></tr>
+      <tr><td>Newsletter and information about promotions</td><td>e-mail</td><td>Art. 6(1)(a) - consent</td></tr>
+      <tr><td>Statistics and personalised advertising</td><td>data from cookies and similar technologies</td><td>Art. 6(1)(a) - consent given in the cookie banner</td></tr>
+      <tr><td>Shop security, fraud prevention</td><td>IP address, technical device data</td><td>Art. 6(1)(f)</td></tr>
+      <tr><td>Establishing and defending claims</td><td>order and correspondence data</td><td>Art. 6(1)(f)</td></tr>
+    </tbody>
+  </table></div>
+  <p>Providing data is voluntary, but we cannot fulfil an order without the data it requires. We do not make decisions about you based solely on automated processing that would have legal effects.</p>
+</section>
+
+<section id="p3">
+  <h2>Data recipients</h2>
+  <p>We entrust data only to companies that help us run the shop, under data processing agreements and only to the extent necessary:</p>
+  <ul>
+    <li><strong>Cloudflare, Inc.</strong> - website hosting, protection against attacks, form protection (Turnstile).</li>
+    <li><strong>Supabase, Inc.</strong> - database of orders and accounts, servers in the EU (Frankfurt).</li>
+    <li><strong>Resend, Inc.</strong> - sending e-mails (order confirmations, sign-in codes, dispatch notifications, newsletter).</li>
+    <li><strong>PayPro S.A. (Przelewy24)</strong> - payment processing. PayPro also processes data as a separate controller for payment services.</li>
+    <li><strong>Furgonetka.pl and InPost</strong> - preparing and delivering parcels.</li>
+    <li><strong>IFIRMA S.A. (ifirma.pl)</strong> - invoicing and accounting.</li>
+    <li><strong>Google</strong> (Google Analytics, Google Tag Manager) - statistics, only after you give consent in the cookie banner.</li>
+  </ul>
+  <p>Data may be disclosed to authorised public authorities where required by law.</p>
+</section>
+
+<section id="p4">
+  <h2>Transfers outside the EEA</h2>
+  <p>Some providers (e.g. Cloudflare, Resend and - after consent - Google) are based in the USA. Data is transferred on the basis of the European Commission's adequacy decision (EU-US Data Privacy Framework) for certified companies or standard contractual clauses approved by the European Commission. You can obtain a copy of the safeguards by writing to us.</p>
+</section>
+
+<section id="p5">
+  <h2>Retention period</h2>
+  <ul>
+    <li>Order data - for the period required by tax and accounting law (usually 5 years from the end of the tax year) and until claims become time-barred.</li>
+    <li>Account - until it is deleted at your request; orders remain archived for the period stated above.</li>
+    <li>Newsletter - until consent is withdrawn.</li>
+    <li>Correspondence - up to 3 years after the matter is closed.</li>
+    <li>Cookie data - according to the cookie lifetime or until consent is withdrawn.</li>
+  </ul>
+</section>
+
+<section id="p6">
+  <h2>Your rights</h2>
+  <p>You have the right to: access your data and receive a copy, rectification, erasure, restriction of processing, data portability, object to processing based on legitimate interest (including marketing) and withdraw consent at any time - without affecting the lawfulness of processing before withdrawal.</p>
+  <p>You can change some of your data yourself in <a href="/en/account/">your account</a>. For other matters, write to <a href={`mailto:${site.email}`} data-site-href="mailto:{email}"><span data-site="email">{site.email}</span></a>. You can also lodge a complaint with the President of the Personal Data Protection Office (ul. Stawki 2, 00-193 Warsaw, Poland) or the supervisory authority in your country of residence.</p>
+</section>
+
+<section id="p7">
+  <h2>Cookies and similar technologies</h2>
+  <p>We use cookies and browser storage (localStorage):</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Type</th><th>Purpose</th><th>Consent</th></tr></thead>
+    <tbody>
+      <tr><td>Necessary</td><td>cart contents, account sign-in session, language, security (Cloudflare, Turnstile)</td><td>no consent required</td></tr>
+      <tr><td>Analytics</td><td>visit statistics and website performance (Google Analytics)</td><td>only with consent</td></tr>
+      <tr><td>Marketing</td><td>measuring and personalising advertising</td><td>only with consent</td></tr>
+    </tbody>
+  </table></div>
+  <p>You can change your consent at any time in the cookie settings (link in the website footer) or delete cookies in your browser settings. We use Google Consent Mode: until you give consent, analytics and advertising tags do not store cookies.</p>
+</section>
+
+<section id="p8">
+  <h2>Security</h2>
+  <p>The connection to the shop is encrypted (HTTPS). You sign in with a one-time code, without a password that could leak. Access to the database is restricted by rules so that each customer sees only their own orders. We do not process payment card data - it is handled by Przelewy24.</p>
+</section>
+
+<section id="p9">
+  <h2>Changes to this policy</h2>
+  <p>We update this policy when the law or the way the shop works changes. The current version is always available on this page together with its effective date.</p>
+</section>
