@@ -86,10 +86,10 @@ const formatPrice = (v: number | null) => fmtPrice(lang, v === null ? null : Mat
   .pc__price { display: flex; flex-direction: column; font-size: 28px; line-height: 42px; font-weight: 500; white-space: nowrap; }
   .pc__add { width: 44px; height: 44px; border-radius: 50%; background: var(--primary); border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; color: var(--surface); flex-shrink: 0; text-decoration: none; }
   .pc__add:hover { background: var(--primary-hover); color: var(--surface); }
-  .pc__add.is-added { background: var(--accent); }
+  .pc__add.is-added { background: var(--accent-soft); color: var(--accent-text); }
   /* Zdjęcie jako link + podświetlenie okręgu wokół strzałki po najechaniu na kartę */
   .pc__imglink { position: absolute; inset: 0; z-index: 1; border-radius: inherit; }
   .pc :global(.notch__btn) { transition: background .2s ease, box-shadow .2s ease, color .2s ease; }
-  .pc:hover :global(.notch__btn), .pc:focus-within :global(.notch__btn) { background: var(--accent-soft); color: var(--accent-text); box-shadow: inset 0 0 0 2px var(--accent); }
+  .pc:hover :global(.notch__btn), .pc:focus-within :global(.notch__btn) { background: var(--accent-soft); color: var(--accent-text); box-shadow: var(--shadow-soft); }
   @media (prefers-reduced-motion: reduce) { .pc :global(.notch__btn) { transition: none; } }
 </style>
