@@ -195,7 +195,9 @@ const catalog = products.map(({ slug, name, price, bundles, size }) => ({ slug, 
       subtotal += gross; discount += d;
       const li = document.createElement('li');
       const img = (p as any).image as string | undefined;
-      li.innerHTML = (img ? '<img class="co__thumb" alt="" width="54" height="54" loading="lazy">' : '<span class="co__thumb"></span>') + '<span class="co__lname"></span><span class="co__lprice"></span>';
+      // Zdjęcie i nazwa prowadzą do produktu - w nowej karcie, żeby nie stracić wpisanych danych formularza
+      li.innerHTML = '<a class="co__tlink" data-plink target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">' + (img ? '<img class="co__thumb" alt="" width="54" height="54" loading="lazy">' : '<span class="co__thumb"></span>') + '</a><a class="co__lname" data-plink target="_blank" rel="noopener"></a><span class="co__lprice"></span>';
+      li.querySelectorAll<HTMLAnchorElement>('[data-plink]').forEach((a) => { a.href = hrefL(LANG, `/produkt/${p.slug}/`); });
       if (img) li.querySelector('img')!.src = imgUrl(img, 160);
       li.querySelector('.co__lname')!.innerHTML = `${typoSafe(p.name)} × ${it.qty}`;
       li.querySelector('.co__lprice')!.textContent = pln.format(gross - d);
@@ -538,6 +540,9 @@ const catalog = products.map(({ slug, name, price, bundles, size }) => ({ slug, 
   .co__side { width: 436px; flex-shrink: 0; position: sticky; top: 14px; }
   .co__lines { list-style: none; margin: 0; padding: 0 0 14px; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px; }
   :global(.co__lines li) { display: flex; align-items: center; gap: 14px; }
+  :global(.co__tlink) { display: block; flex-shrink: 0; line-height: 0; }
+  :global(a.co__lname) { color: var(--ink); text-decoration: none; }
+  :global(a.co__lname:hover) { color: var(--accent-text); text-decoration: underline; }
   :global(.co__thumb) { width: 54px; height: 54px; flex-shrink: 0; border-radius: 14px; background: var(--image); object-fit: cover; }
   :global(.co__lname) { flex-grow: 1; font-size: 16px; line-height: 24px; font-weight: 300; }
   :global(.co__lprice) { font-size: 16px; line-height: 24px; font-weight: 400; white-space: nowrap; }

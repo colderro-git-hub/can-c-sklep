@@ -19,6 +19,8 @@ const formatPrice = (v: number | null) => fmtPrice(lang, v === null ? null : Mat
 <article class="pc" data-slug={slug} data-name={name} data-price={price ?? 0}>
   <div class={`notch pc__img${avail === 'out_of_stock' ? ' is-out' : ''}`}>
     {image ? <img src={imgUrl(image, 640)} srcset={srcset(image, [320, 480, 640, 800, 1200])} sizes="(max-width: 700px) 92vw, (max-width: 1200px) 46vw, 440px" alt={alt || name} width="400" height="300" loading="lazy" decoding="async" /> : <span class="notch__ph">{t(lang, 'pc.photo')}</span>}
+    {/* Całe zdjęcie prowadzi do produktu (link pod przyciskiem ze strzałką) */}
+    <a href={href} class="pc__imglink" tabindex="-1" aria-hidden="true" data-select></a>
     {/* Na zdjęciu tylko informacja o braku towaru */}
     {avail === 'out_of_stock' && <span class={`p-badge p-badge--${avail}`}>{lang === 'en' ? t(lang, 'avail.out_of_stock') : AVAIL_LABEL[avail]}</span>}
     <a href={href} aria-label={`${t(lang, 'pc.view')}: ${name}`} class="notch__btn" data-select>
@@ -84,5 +86,10 @@ const formatPrice = (v: number | null) => fmtPrice(lang, v === null ? null : Mat
   .pc__price { display: flex; flex-direction: column; font-size: 28px; line-height: 42px; font-weight: 500; white-space: nowrap; }
   .pc__add { width: 44px; height: 44px; border-radius: 50%; background: var(--primary); border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; color: var(--surface); flex-shrink: 0; text-decoration: none; }
   .pc__add:hover { background: var(--primary-hover); color: var(--surface); }
-  .pc__add.is-added { background: var(--ok); }
+  .pc__add.is-added { background: var(--accent); }
+  /* Zdjęcie jako link + podświetlenie okręgu wokół strzałki po najechaniu na kartę */
+  .pc__imglink { position: absolute; inset: 0; z-index: 1; border-radius: inherit; }
+  .pc :global(.notch__btn) { transition: background .2s ease, box-shadow .2s ease, color .2s ease; }
+  .pc:hover :global(.notch__btn), .pc:focus-within :global(.notch__btn) { background: var(--accent-soft); color: var(--accent-text); box-shadow: inset 0 0 0 2px var(--accent); }
+  @media (prefers-reduced-motion: reduce) { .pc :global(.notch__btn) { transition: none; } }
 </style>

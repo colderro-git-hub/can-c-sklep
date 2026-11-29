@@ -6,6 +6,7 @@ import { verifyTransaction, type p24Config } from './p24';
 import { sendMail, zl } from './mail';
 import { getSite } from './site-settings';
 import { orderConfirmationHtml, htmlToText } from './email-templates';
+import { sendShopOrderMail } from './shop-notify';
 import { sendGa4Purchase, shouldSendServerPurchase } from './ga4-mp';
 import { pushToIfirma, ifirmaEnabled } from './ifirma';
 import { later } from './background';
@@ -94,17 +95,9 @@ export async function finalizePayment(
     }
   } catch (e) { console.error('GA4 purchase: ' + errMsg(e)); }
 
-  if (env.CONTACT_TO) {
-    try {
-      await sendMail(env, {
-        to: env.CONTACT_TO.split(',').map((s) => s.trim()),
-        subject: `[can-c.pl] Nowe opłacone zamówienie nr ${order.number} - ${zl(order.total)}`,
-        text: `${lines}\n\nDostawa: ${delivery}\nKlient: ${order.email}\nFaktura: ${order.wants_invoice ? 'tak' : 'nie'}\n\nPanel: ${origin}/admin/`,
-      });
-    } catch (e) {
-      console.error('E-mail do sklepu (nowe zamówienie) nie wysłany: ' + errMsg(e));
-    }
-  }
+  // Powiadomienie dla sklepu (HTML, z linkiem do zamówienia w panelu)
+  try { await sendShopOrderMail(env, sb, order.id, 'paid', origin); }
+  catch (e) { console.error('E-mail do sklepu (nowe zamówienie) nie wysłany: ' + errMsg(e)); }
 
   // ifirma: zamówienie opłacone - aktualizacja stanu płatności w ifirma (w tle)
   if (ifirmaEnabled(env)) await later(null, pushToIfirma(env, sb, order.id, { by: opts.by || 'płatność' }).catch((e) => console.error('ifirma: ' + errMsg(e))));

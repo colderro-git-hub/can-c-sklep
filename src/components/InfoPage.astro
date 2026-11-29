@@ -6,7 +6,7 @@ const T = (k: Parameters<typeof t>[1]) => t(lang, k);
 const L = (x: string) => hrefL(lang, x);
 // Wspólny układ podstron informacyjnych i dokumentów prawnych: nagłówek, spis treści, treść, boczne linki.
 import Base from '../layouts/Base.astro';
-import { site, LEGAL_DRAFT, LEGAL_EFFECTIVE_DATE } from '../config';
+import { site, LEGAL_EFFECTIVE_DATE } from '../config';
 import NewsletterForm from './NewsletterForm.astro';
 
 interface Props {
@@ -39,9 +39,6 @@ const links = [
       </div>
       {lead && <p class="p p--lg fl" style={`width:533px${leadStyle ? `;${leadStyle}` : ''}`}>{lead}</p>}
     </div>
-    {legal && LEGAL_DRAFT && (
-      <p class="ip-draft" role="note">{T('ip.draft')}</p>
-    )}
   </section>
 
   <section class="w row ip-body">
@@ -75,7 +72,6 @@ const links = [
   .ip-top { margin-top: 45px; }
   .ip-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 45px; }
   .ip-head__l { display: flex; flex-direction: column; gap: 24px; }
-  .ip-draft { margin-top: 24px; padding: 14px 18px; border-radius: var(--r-md); background: var(--peach); color: var(--ink); font-size: 14px; line-height: 21px; max-width: 819px; }
   .ip-body { margin-top: 90px; margin-bottom: 90px; display: flex; align-items: flex-start; gap: 45px; }
   /* Jak na FAQ i Stosowaniu: treść zajmuje całą szerokość, panel boczny dosunięty do prawej krawędzi */
   .ip-prose { flex: 1 1 auto; min-width: 0; }

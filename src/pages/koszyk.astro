@@ -167,7 +167,7 @@ const catalog = products.map(({ slug, name, price, bundles, size }) => ({ slug, 
         if (p.image) { const img = el.querySelector<HTMLImageElement>('img')!; img.src = imgUrl(p.image, 320); img.hidden = false; }
         el.querySelector('.ct__name')!.innerHTML = typoSafe(p.name);
         const unit = p.price !== null ? `${pln.format(p.price)} ${T('ct.perPcs')}` : '';
-        el.querySelector('[data-meta]')!.textContent = [p.size, unit, d ? `rabat −${pln.format(d)}` : ''].filter(Boolean).join(' · ');
+        el.querySelector('[data-meta]')!.textContent = [p.size, unit, d ? `${LANG === 'en' ? 'discount' : 'rabat'} −${pln.format(d)}` : ''].filter(Boolean).join(' · ');
         if (p.leadTime && !out) { const lt = el.querySelector<HTMLElement>('[data-lead]')!; lt.lastElementChild!.textContent = p.leadTime; lt.hidden = false; }
         if (out) {
           el.classList.add('ct__line--out');
@@ -282,7 +282,12 @@ const catalog = products.map(({ slug, name, price, bundles, size }) => ({ slug, 
   :global(.ct__img .p-badge) { left: 8px; bottom: 8px; height: 24px; padding: 0 10px; font-size: 12px; }
   :global(.ct__line--out .ct__img img) { filter: grayscale(1); }
   :global(.ct__info) { flex-grow: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
-  :global(.ct__name) { font-size: 24px; line-height: 32px; font-weight: 400; color: var(--ink); text-decoration: none; }
+  :global(.ct__name) { font-size: 24px; line-height: 32px; font-weight: 400; color: var(--ink); text-decoration: none; cursor: pointer; }
+  /* Zdjęcie i nazwa prowadzą do strony produktu - widoczna reakcja po najechaniu */
+  :global(.ct__name:hover) { color: var(--accent-text); }
+  :global(a.ct__img) { cursor: pointer; }
+  :global(a.ct__img img) { transition: transform .25s ease; }
+  :global(a.ct__img:hover img) { transform: scale(1.04); }
   :global(.ct__lead) { display: flex; align-items: center; gap: 8px; font-size: 14px; line-height: 21px; font-weight: 300; }
   :global(.ct__lead .dot) { width: 6px; height: 6px; }
   :global(.ct__lead[hidden]), :global(.ct__out[hidden]) { display: none; }

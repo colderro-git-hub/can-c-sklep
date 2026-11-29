@@ -490,3 +490,10 @@ tr.flash td { background: var(--primary-a16) !important; transition: background 
 /* SEO: pola wersji angielskiej w karcie strony */
 .seo-en { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; padding-top: 14px; border-top: 1px dashed var(--line, #E1E2E9); }
 .seo-en__h { font-weight: 500; }
+
+/* Automaty: wybór źródła kodu w przypomnieniu */
+.code-form .fs { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+.code-form .fs legend { font-weight: 500; margin-bottom: 6px; padding: 0; }
+.auto-src { display: flex; flex-direction: column; gap: 10px; }
+.auto-src[hidden] { display: none; }
+.auto-src .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }

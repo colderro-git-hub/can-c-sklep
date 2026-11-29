@@ -13,6 +13,10 @@ export const AUTOMATION_DEFAULTS = {
   regularCodePercent: 10,  // rabat dla stałych klientów (2+ zamówienia); 0 = bez kodu
   codeValidDays: 14,
   maxPerRun: 50,           // limit maili na jedno uruchomienie
+  // Kod w przypomnieniu: 'personal' = jednorazowy kod tworzony dla klienta, 'existing' = kod z zakładki Kody rabatowe, 'none' = bez kodu
+  codeSource: 'personal' as 'personal' | 'existing' | 'none',
+  existingCode: '',        // kod z Kodów rabatowych (gdy codeSource = 'existing')
+  existingForAll: false,   // kod dla wszystkich (true) czy tylko dla stałych klientów (2+ zamówienia)
 };
 export type AutomationSettings = typeof AUTOMATION_DEFAULTS;
 
@@ -74,6 +78,12 @@ const randomCode = (name: string | null) => {
 // Wysyłka przypomnień
 export async function runTreatmentReminders(env: Env, origin: string, opts: { force?: boolean } = {}) {
   const s = await getAutomationSettings(env);
+  // Kod z zakładki Kody rabatowe (sprawdzany raz: aktywny i nie po terminie)
+  let existing: { code: string; type: string; value: number; ends_at: string | null } | null = null;
+  if (s.codeSource === 'existing' && s.existingCode) {
+    const [x] = await db(env).select<any>(`discount_codes?select=code,type,value,ends_at,active&code=eq.${encodeURIComponent(s.existingCode)}`).catch(() => []);
+    if (x?.active && (!x.ends_at || new Date(x.ends_at) > new Date())) existing = x;
+  }
   if (!s.enabled && !opts.force) return { sent: 0, skipped: 'Automat jest wyłączony.' };
   const sb = db(env);
   const site = await getSite(env);
@@ -88,7 +98,13 @@ export async function runTreatmentReminders(env: Env, origin: string, opts: { fo
       if (!reserved) continue;
 
       let code: string | null = null;
-      if (s.regularCodePercent > 0 && c.orders_count >= 2) {
+      let discountText: string | undefined, validText: string | undefined;
+      if (s.codeSource === 'existing' && existing && (s.existingForAll || c.orders_count >= 2)) {
+        // Kod utworzony wcześniej w Kodach rabatowych (ten sam dla wszystkich adresatów)
+        code = existing.code;
+        discountText = existing.type === 'percent' ? `${existing.value}%` : `${(existing.value / 100).toFixed(2).replace('.', ',')} zł`;
+        validText = existing.ends_at ? new Date(existing.ends_at).toLocaleDateString('pl-PL') : '';
+      } else if (s.codeSource !== 'existing' && s.codeSource !== 'none' && s.regularCodePercent > 0 && c.orders_count >= 2) {
         code = randomCode(c.first_name);
         const ends_at = new Date(Date.now() + s.codeValidDays * 864e5).toISOString();
         await sb.insert('discount_codes', { code, type: 'percent', value: s.regularCodePercent, max_uses: 1, once_per_customer: true, customer_id: c.id, ends_at, description: 'Rabat na kolejną kurację' }, 'id');
@@ -104,7 +120,7 @@ export async function runTreatmentReminders(env: Env, origin: string, opts: { fo
       if (!merged.size) merged.set('krople-can-c', c.last_order_packs >= 4 ? 4 : 2);
       const mlang: 'pl' | 'en' = LANG_BY_ORDER.get(c.order_id) ?? 'pl';
       const reorderUrl = `${origin}${mlang === 'en' ? '/en/cart/' : '/koszyk/'}?dodaj=${[...merged].map(([slug, q]) => `${slug}:${q}`).join(',')}${code ? `&kod=${code}` : ''}&utm_source=przypomnienie&utm_medium=email&utm_campaign=koniec-kuracji`;
-      const remHtml = treatmentReminderHtml({ site: mlang === 'en' ? await getSite(env, 'en') : site, origin, lang: mlang, firstName: c.first_name, days, packs: c.last_order_packs, code, pct: s.regularCodePercent, validDays: s.codeValidDays, orderUrl: reorderUrl, unsubscribe: unsub });
+      const remHtml = treatmentReminderHtml({ site: mlang === 'en' ? await getSite(env, 'en') : site, origin, lang: mlang, firstName: c.first_name, days, packs: c.last_order_packs, code, pct: s.regularCodePercent, validDays: s.codeValidDays, discountText, validText, orderUrl: reorderUrl, unsubscribe: unsub });
       await sendMail(env, {
         to: c.email,
         replyTo: env.CONTACT_TO?.split(',')[0]?.trim(),
@@ -117,7 +133,7 @@ export async function runTreatmentReminders(env: Env, origin: string, opts: { fo
             ? `według naszych wyliczeń zapas kropli z ostatniego zamówienia (${c.last_order_packs} op.) skończy się za około ${days} ${days === 1 ? 'dzień' : 'dni'}.`
             : `według naszych wyliczeń zapas kropli z ostatniego zamówienia (${c.last_order_packs} op.) właśnie się skończył.`,
           'Żeby nie przerywać kuracji, zamów kolejne opakowania z wyprzedzeniem - wysyłamy ' + site.shippingTime + ', dostawa jest bezpłatna.', '',
-          code ? `Dla stałych klientów mamy rabat ${s.regularCodePercent}% - Twój kod: ${code} (ważny ${s.codeValidDays} dni).` : '',
+          code ? `Mamy dla Ciebie rabat ${discountText || `${s.regularCodePercent}%`} - Twój kod: ${code}${validText ? ` (ważny do ${validText})` : discountText ? '' : ` (ważny ${s.codeValidDays} dni)`}.` : '',
           code ? '' : '',
           `Zamów ponownie (ten sam zestaw${code ? ' z kodem' : ''}): ${reorderUrl}`, '',
           'Dłuższa kuracja = niższa cena za opakowanie (rabaty liczą się same w koszyku).', '',

@@ -212,6 +212,7 @@ export function paymentLinkHtml(o: Base & { number: number; firstName: string; i
 
 export function treatmentReminderHtml(o: Base & {
   firstName: string | null; days: number; packs: number; code: string | null; pct: number; validDays: number; orderUrl: string; unsubscribe: string;
+  discountText?: string; validText?: string; // kod z Kodów rabatowych: wysokość rabatu i data ważności
 }) {
   return withLang(o, () => layout({
     ...o, unsubscribe: o.unsubscribe, reason: tr('Wysyłamy to przypomnienie, bo zgodziłeś się na wiadomości od Can-C.', 'We are sending this reminder because you agreed to receive messages from Can-C.'),
@@ -223,8 +224,8 @@ export function treatmentReminderHtml(o: Base & {
         ? tr(`według naszych wyliczeń zapas z ostatniego zamówienia (${o.packs} op.) skończy się za około <strong>${o.days} ${o.days === 1 ? 'dzień' : 'dni'}</strong>.`, `by our estimate, the supply from your last order (${o.packs} ${o.packs === 1 ? 'pack' : 'packs'}) will run out in about <strong>${o.days} ${o.days === 1 ? 'day' : 'days'}</strong>.`)
         : tr(`według naszych wyliczeń zapas z ostatniego zamówienia (${o.packs} op.) właśnie się skończył.`, `by our estimate, the supply from your last order (${o.packs} ${o.packs === 1 ? 'pack' : 'packs'}) has just run out.`)),
       p(tr(`Żeby nie przerywać kuracji, zamów kolejne opakowania z wyprzedzeniem. Wysyłamy ${esc(o.site.shippingTime)}, dostawa jest bezpłatna.`, `To avoid a break, order your next packs in advance. We dispatch ${esc(o.site.shippingTime)} and delivery is free.`)),
-      o.code ? p(tr(`Dla stałych klientów mamy rabat <strong>${o.pct}%</strong>:`, `As a returning customer you get <strong>${o.pct}%</strong> off:`)) : '',
-      o.code ? codeBox(o.code, tr(`ważny ${o.validDays} dni · doda się sam po kliknięciu przycisku`, `valid for ${o.validDays} days · applied automatically when you click the button`)) : '',
+      o.code ? p(o.discountText ? tr(`Mamy dla Ciebie rabat <strong>${esc(o.discountText)}</strong>:`, `Here is a discount of <strong>${esc(o.discountText)}</strong> for you:`) : tr(`Dla stałych klientów mamy rabat <strong>${o.pct}%</strong>:`, `As a returning customer you get <strong>${o.pct}%</strong> off:`)) : '',
+      o.code ? codeBox(o.code, o.discountText ? tr(`${o.validText ? `ważny do ${o.validText} · ` : ''}doda się sam po kliknięciu przycisku`, `${o.validText ? `valid until ${o.validText} · ` : ''}applied automatically when you click the button`) : tr(`ważny ${o.validDays} dni · doda się sam po kliknięciu przycisku`, `valid for ${o.validDays} days · applied automatically when you click the button`)) : '',
       button(o.orderUrl, tr('Zamów ponownie ten sam zestaw', 'Order the same set again')),
       p(tr('Przycisk otwiera koszyk z produktami z Twojego ostatniego zamówienia', 'The button opens your cart with the products from your last order') + (o.code ? tr(' i od razu dolicza rabat', ' with the discount already applied') : '') + tr('. Ilości możesz zmienić przed zamówieniem.', '. You can change the quantities before ordering.'), { muted: true, size: 14 }),
       box(tr('Dłuższa kuracja = niższa cena: <strong>2 opakowania −8%</strong>, <strong>4 opakowania −10%</strong>.', 'Buy more, pay less: <strong>2 packs −8%</strong>, <strong>4 packs −10%</strong>.'), 'plain'),
@@ -351,4 +352,42 @@ export function htmlToText(html: string): string {
     .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&#9733;/g, '*').replace(/&#847;|&zwnj;/g, '')
     .split('\n').map((l) => l.replace(/[ \t]+/g, ' ').trim()).join('\n')
     .replace(/\n{3,}/g, '\n\n').trim();
+}
+
+// ---------- Powiadomienie dla sklepu o nowym zamówieniu (zawsze po polsku) ----------
+export function shopOrderHtml(o: Base & {
+  id: string; number: number; status: 'paid' | 'bank'; total: number; items: Line[]; discount: number;
+  name: string; email: string; phone: string; delivery: string; payment: string;
+  invoice: string | null; note: string | null; lang: MailLang;
+}) {
+  const st = o.status === 'paid'
+    ? { label: 'Opłacone - do wysyłki', bg: '#E2F5EC', fg: '#1E7A4C' }
+    : { label: 'Czeka na przelew', bg: '#FFF2E2', fg: '#B05E00' };
+  const prev = CUR; CUR = 'pl';
+  try {
+    return layout({
+      ...o, lang: 'pl',
+      preheader: `Nowe zamówienie nr ${o.number} · ${zl(o.total)} · ${st.label}`,
+      body: [
+        `<span style="display:inline-block;padding:4px 12px;border-radius:99px;background:${st.bg};color:${st.fg};font-size:13px;font-weight:500;">${st.label}</span>`,
+        h1(`Nowe zamówienie nr ${o.number}`),
+        p(`${esc(o.name)} · ${zl(o.total)}${o.lang === 'en' ? ' · <strong>wersja angielska</strong> (klient dostaje maile po angielsku)' : ''}`),
+        rows([
+          ...o.items.map((i) => ({ label: `${i.name} × ${i.qty}`, value: zl(i.total) })),
+          ...(o.discount ? [{ label: 'Rabaty', value: `−${zl(o.discount)}`, muted: true }] : []),
+          { label: 'Dostawa', value: zl(0), muted: true },
+          { label: 'Razem', value: zl(o.total), strong: true },
+        ]),
+        kv([
+          ['Klient', `${esc(o.name)}<br><a href="mailto:${esc(o.email)}" style="color:${ACCENT_TEXT};">${esc(o.email)}</a>${o.phone ? `<br>${esc(o.phone)}` : ''}`],
+          ['Dostawa', esc(o.delivery)],
+          ['Płatność', esc(o.payment)],
+          ...(o.invoice ? [['Faktura', esc(o.invoice)] as [string, string]] : []),
+          ...(o.note ? [['Uwagi klienta', esc(o.note).replace(/\n/g, '<br>')] as [string, string]] : []),
+        ]),
+        o.status === 'bank' ? box('Zamówienie przekaż do realizacji po zaksięgowaniu wpłaty: w panelu „Oznacz jako opłacone”.', 'warn') : '',
+        button(`${o.origin}/admin/#zamowienie/${o.id}`, 'Otwórz zamówienie w panelu'),
+      ].join(''),
+    });
+  } finally { CUR = prev; }
 }

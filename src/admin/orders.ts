@@ -302,3 +302,9 @@ export async function act(payload: any) {
     loadOrders();
   } catch (e) { toast((e as Error).message, true); }
 }
+
+// Wejście z linku w powiadomieniu o nowym zamówieniu (#zamowienie/<id>)
+if (location.hash.startsWith('#zamowienie/')) {
+  const oid = location.hash.split('/')[1];
+  setTimeout(() => { document.querySelector<HTMLButtonElement>('[data-tab="orders"]')?.click(); if (oid && /^[0-9a-f-]{36}$/i.test(oid)) openOrder(oid); }, 0);
+}

@@ -320,7 +320,8 @@ import '../../styles/admin.css';
               </div>
               <div class="card">
                 <div class="card__head"><h2 class="card__title">Kto dostanie prośbę przy najbliższym uruchomieniu</h2></div>
-                <div class="table-wrap"><table class="table"><thead><tr><th>Zamówienie</th><th>E-mail</th><th>Wysłane</th><th>Produkty do oceny</th></tr></thead><tbody data-rr-list></tbody></table></div>
+                <div class="actions" style="margin-bottom:10px"><button type="button" class="btn btn--outline btn--sm" data-rr-skip disabled>Usuń zaznaczone z listy</button><span class="muted small">Usunięte zamówienia nie dostaną prośby o opinię (w historii jako „pominięto”).</span></div>
+                <div class="table-wrap"><table class="table"><thead><tr><th class="cb"><input type="checkbox" data-rr-all aria-label="Zaznacz wszystkie" /></th><th>Zamówienie</th><th>E-mail</th><th>Wysłane</th><th>Produkty do oceny</th></tr></thead><tbody data-rr-list></tbody></table></div>
               </div>
               <div class="card">
                 <div class="card__head"><h2 class="card__title">Ostatnio wysłane</h2></div>
@@ -346,13 +347,29 @@ import '../../styles/admin.css';
             <div data-auto-pane="reminders" class="stack">
             <div class="card">
               <div class="card__head"><h2 class="card__title">Przypomnienie o końcu kuracji</h2><span class="st" data-auto-state></span></div>
-              <p class="muted">Codziennie o 8:00 sklep wysyła klientom ze zgodą marketingową e-mail „Kończy Ci się zapas kropli” z przyciskiem „Zamów ponownie”. Stali klienci (2+ zamówienia) dostają dodatkowo jednorazowy kod rabatowy. Każdy klient dostaje jedno przypomnienie na zamówienie. W mailu jest link „wypisz się”.</p>
+              <p class="muted">Codziennie o 8:00 sklep wysyła klientom ze zgodą marketingową e-mail „Kończy Ci się zapas kropli” z przyciskiem „Zamów ponownie”. Do maila można dodać kod rabatowy - wybierz poniżej, jaki. Każdy klient dostaje jedno przypomnienie na zamówienie. W mailu jest link „wypisz się”.</p>
               <p class="notice" data-auto-warn hidden></p>
               <form class="code-form" data-auto-form novalidate>
                 <label class="check code-form__wide"><input type="checkbox" name="enabled" /> Automat włączony</label>
                 <label class="field">Wyślij na ile dni przed końcem zapasu<input class="input" name="daysBefore" type="number" min="1" max="30" /></label>
-                <label class="field">Rabat dla stałych klientów (%; 0 = bez kodu)<input class="input" name="regularCodePercent" type="number" min="0" max="50" /></label>
-                <label class="field">Ważność kodu (dni)<input class="input" name="codeValidDays" type="number" min="1" max="90" /></label>
+                <fieldset class="fs code-form__wide">
+                  <legend>Kod rabatowy w przypomnieniu</legend>
+                  <label class="check"><input type="radio" name="codeSource" value="personal" /> Jednorazowy kod dla stałych klientów (2+ zamówienia) - sklep tworzy go automatycznie, przypisany do e-maila klienta, do jednego użycia</label>
+                  <label class="check"><input type="radio" name="codeSource" value="existing" /> Kod utworzony w zakładce „Kody rabatowe”</label>
+                  <label class="check"><input type="radio" name="codeSource" value="none" /> Bez kodu</label>
+                </fieldset>
+                <div class="code-form__wide auto-src" data-src="personal">
+                  <div class="grid2">
+                    <label class="field">Rabat (%)<input class="input" name="regularCodePercent" type="number" min="0" max="50" /></label>
+                    <label class="field">Ważność kodu (dni)<input class="input" name="codeValidDays" type="number" min="1" max="90" /></label>
+                  </div>
+                  <p class="muted small">Przykład kodu: KURACJA-7F3K9 · rabat procentowy na całe zamówienie · tylko dla tego klienta · jedno użycie · widoczny w zakładce Kody rabatowe po wysłaniu.</p>
+                </div>
+                <div class="code-form__wide auto-src" data-src="existing" hidden>
+                  <label class="field">Kod<select class="input" name="existingCode" data-auto-codes><option value="">- wybierz kod -</option></select></label>
+                  <label class="check"><input type="checkbox" name="existingForAll" /> Wysyłaj kod wszystkim adresatom (bez zaznaczenia: tylko stałym klientom, 2+ zamówienia)</label>
+                  <p class="muted small">Na liście są aktywne kody ogólne (nieprzypisane do klienta). Warunki - wysokość, minimalna kwota, limit użyć, termin - ustawiasz w zakładce Kody rabatowe. Kod po terminie albo wyłączony nie zostanie dodany do maila.</p>
+                </div>
                 <label class="field">Maks. maili dziennie<input class="input" name="maxPerRun" type="number" min="1" max="200" /></label>
                 <div class="actions code-form__wide">
                   <button class="btn">Zapisz</button>

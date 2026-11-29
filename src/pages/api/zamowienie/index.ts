@@ -13,6 +13,7 @@ import { promoActive } from '../../../lib/promotions';
 import { gaIdsFromCookies } from '../../../lib/ga4-mp';
 import { logConsent } from '../../../lib/newsletter';
 import { pushToIfirma, ifirmaEnabled } from '../../../lib/ifirma';
+import { sendShopOrderMail } from '../../../lib/shop-notify';
 import { later } from '../../../lib/background';
 
 export const prerender = false;
@@ -190,6 +191,8 @@ W razie pytań odpiszemy na ten adres.`,
         console.error('Mail przelew bankowy: ' + (mailErr instanceof Error ? mailErr.message : String(mailErr)));
         await sb.insert('order_events', { order_id: order.id, type: 'mail_failed', data: { bank: true, err: String(mailErr) } }, 'id');
       }
+      // Powiadomienie sklepu od razu po złożeniu zamówienia na przelew (nie dopiero po zaksięgowaniu)
+      await later(locals, sendShopOrderMail(env, sb, order.id, 'bank', self.origin).catch((e) => console.error('E-mail do sklepu (zamówienie na przelew): ' + (e instanceof Error ? e.message : String(e)))));
       return json(200, { id: order.id, number: order.number });
     }
 
