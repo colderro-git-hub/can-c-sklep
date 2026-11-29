@@ -55,11 +55,11 @@ const toc = [
     <ul>
       <li><strong>Cloudflare, Inc.</strong> - hosting strony, ochrona przed atakami, zabezpieczenie formularzy (Turnstile).</li>
       <li><strong>Supabase, Inc.</strong> - baza danych zamówień i kont, serwery w UE (Frankfurt).</li>
-      <li><strong>Resend, Inc.</strong> - wysyłka e-maili (potwierdzenia zamówień, kody logowania, powiadomienia o wysyłce).</li>
+      <li><strong>Resend, Inc.</strong> - wysyłka e-maili (potwierdzenia zamówień, kody logowania, powiadomienia o wysyłce, newsletter).</li>
       <li><strong>PayPro S.A. (Przelewy24)</strong> - obsługa płatności. PayPro przetwarza dane także jako odrębny administrator w zakresie usług płatniczych.</li>
       <li><strong>Furgonetka.pl i InPost</strong> - przygotowanie i doręczenie przesyłek.</li>
-      <li><span class="todo">[biuro rachunkowe / system do faktur - do uzupełnienia]</span></li>
-      <li><span class="todo">[po wdrożeniu banera zgód: Google (Analytics, Ads), Meta (Facebook, Instagram), Mailchimp - wyłącznie po wyrażeniu zgody]</span></li>
+      <li><strong>IFIRMA S.A. (ifirma.pl)</strong> - wystawianie faktur i księgowość.</li>
+      <li><strong>Google</strong> (Google Analytics, Google Tag Manager) - statystyki, wyłącznie po wyrażeniu zgody w banerze cookies.</li>
     </ul>
     <p>Dane mogą zostać przekazane uprawnionym organom państwowym, jeśli wymagają tego przepisy.</p>
   </section>
@@ -83,7 +83,7 @@ const toc = [
   <section id="p6">
     <h2>Twoje prawa</h2>
     <p>Masz prawo do: dostępu do danych i otrzymania ich kopii, sprostowania, usunięcia, ograniczenia przetwarzania, przenoszenia danych, sprzeciwu wobec przetwarzania opartego na prawnie uzasadnionym interesie (w tym marketingu) oraz wycofania zgody w dowolnym momencie - bez wpływu na zgodność z prawem przetwarzania przed jej wycofaniem.</p>
-    <p>Część danych zmienisz samodzielnie w <a href="/konto/">swoim koncie</a>. W pozostałych sprawach napisz na <a href={`mailto:${site.email}`} data-site-href="mailto:{email}"><span data-site="email">{site.email}</span></a>. Możesz też złożyć skargę do Prezesa Urzędu Ochrony Danych Osobowych (ul. Stawki 2, 00-193 Warszawa).</p>
+    <p>Część danych zmienisz samodzielnie w <a href="/konto/">swoim koncie</a>. W pozostałych sprawach napisz na <a href={`mailto:${site.email}`} data-site-href="mailto:{email}"><span data-site="email">{site.email}</span></a>. Możesz też złożyć skargę do Prezesa Urzędu Ochrony Danych Osobowych (ul. Stawki 2, 00-193 Warszawa) albo do organu nadzorczego w kraju swojego zamieszkania.</p>
   </section>
 
   <section id="p7">
@@ -92,12 +92,12 @@ const toc = [
     <div class="table-wrap"><table>
       <thead><tr><th>Rodzaj</th><th>Do czego</th><th>Zgoda</th></tr></thead>
       <tbody>
-        <tr><td>Niezbędne</td><td>zawartość koszyka, sesja logowania do konta, bezpieczeństwo (Cloudflare, Turnstile)</td><td>nie wymagają zgody</td></tr>
-        <tr><td>Analityczne</td><td>statystyki odwiedzin i skuteczności strony <span class="todo">[np. Google Analytics - po wdrożeniu]</span></td><td>tylko po zgodzie</td></tr>
-        <tr><td>Marketingowe</td><td>pomiar i dopasowanie reklam <span class="todo">[np. Google Ads, Meta - po wdrożeniu]</span></td><td>tylko po zgodzie</td></tr>
+        <tr><td>Niezbędne</td><td>zawartość koszyka, sesja logowania do konta, wybrana wersja językowa, bezpieczeństwo (Cloudflare, Turnstile)</td><td>nie wymagają zgody</td></tr>
+        <tr><td>Analityczne</td><td>statystyki odwiedzin i skuteczności strony (Google Analytics)</td><td>tylko po zgodzie</td></tr>
+        <tr><td>Marketingowe</td><td>pomiar i dopasowanie reklam</td><td>tylko po zgodzie</td></tr>
       </tbody>
     </table></div>
-    <p>Zgodę możesz w każdej chwili zmienić w ustawieniach cookies (link w stopce strony) albo usunąć pliki w ustawieniach przeglądarki. <span class="todo">[Baner zgód z Consent Mode v2 - w przygotowaniu.]</span></p>
+    <p>Zgodę możesz w każdej chwili zmienić w ustawieniach cookies (link w stopce strony) albo usunąć pliki w ustawieniach przeglądarki. Korzystamy z trybu zgody Google (Consent Mode): dopóki nie wyrazisz zgody, narzędzia analityczne i reklamowe nie zapisują plików cookies.</p>
   </section>
 
   <section id="p8">

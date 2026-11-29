@@ -19,27 +19,25 @@ const toc = [
   <PaymentsEn />
 </InfoPage>
 ) : (
-<InfoPage title="Formy płatności" description="Płatności w sklepie Can-C: BLIK, szybki przelew, karta płatnicza, Apple Pay i Google Pay przez Przelewy24." lead="Płacisz online w bezpiecznym serwisie Przelewy24 - najczęściej BLIK-iem, w kilka sekund." toc={toc}>
+<InfoPage title="Formy płatności" description="Płatności w sklepie Can-C: BLIK na stronie zamówienia, karta i szybki przelew przez Przelewy24 albo zwykły przelew na konto." lead="Płacisz w kilka sekund - najczęściej BLIK-iem, wpisując kod od razu na stronie zamówienia." toc={toc}>
   <section id="metody">
     <h2>Dostępne metody</h2>
     <ul>
-      <li><strong>BLIK</strong> - kod z aplikacji bankowej.</li>
-      <li><strong>Szybki przelew</strong> - logujesz się do swojego banku, dane przelewu są już wypełnione.</li>
-      <li><strong>Karta płatnicza</strong> - Visa i Mastercard, debetowa lub kredytowa.</li>
-      <li><strong>Apple Pay i Google Pay</strong> <span class="todo">[jeśli aktywne w umowie z Przelewy24]</span>.</li>
+      <li><strong>BLIK</strong> - 6-cyfrowy kod z aplikacji banku wpisujesz na stronie zamówienia i zatwierdzasz płatność w aplikacji.</li>
+      <li><strong>Przelewy24</strong> - karta płatnicza (Visa, Mastercard), szybki przelew z banku i inne metody dostępne w serwisie Przelewy24.</li>
+      <li><strong>Zwykły przelew na konto</strong> - zamówienie wysyłamy po zaksięgowaniu wpłaty.</li>
     </ul>
-    <p>Płatności obsługuje PayPro S.A. (serwis Przelewy24), krajowa instytucja płatnicza nadzorowana przez Komisję Nadzoru Finansowego.</p>
-    <p class="todo">[Do decyzji: obecny sklep przyjmuje też zwykły przelew na konto, PayPal i Tpay. Nowy sklep obsługuje wyłącznie Przelewy24 - zwykły przelew można dodać, jeśli jest potrzebny.]</p>
+    <p>Płatności online obsługuje PayPro S.A. (serwis Przelewy24), krajowa instytucja płatnicza nadzorowana przez Komisję Nadzoru Finansowego.</p>
   </section>
 
   <section id="jak">
     <h2>Jak przebiega płatność</h2>
     <ol>
-      <li>Po kliknięciu „Zamawiam i płacę” przechodzisz na stronę Przelewy24.</li>
-      <li>Wybierasz metodę i potwierdzasz płatność.</li>
+      <li>Po kliknięciu „Zamawiam i płacę” zatwierdzasz płatność BLIK w aplikacji banku albo przechodzisz na stronę Przelewy24.</li>
+      <li>Potwierdzasz płatność.</li>
       <li>Wracasz do sklepu - po kilku sekundach zobaczysz potwierdzenie i dostaniesz e-mail.</li>
     </ol>
-    <p>Na dokończenie płatności masz 30 minut. Zamówienia nieopłacone w ciągu 24 godzin są automatycznie anulowane - możesz wtedy złożyć je ponownie.</p>
+    <p>Przy zwykłym przelewie dane do wpłaty pokażemy po złożeniu zamówienia i wyślemy e-mailem. Zamówienia opłacane online, nieopłacone w ciągu 24 godzin, są automatycznie anulowane - możesz wtedy złożyć je ponownie.</p>
   </section>
 
   <section id="bezpieczenstwo">
@@ -49,7 +47,7 @@ const toc = [
 
   <section id="faktura">
     <h2>Faktura</h2>
-    <p>Fakturę na firmę zamówisz, zaznaczając „Chcę fakturę na firmę” i podając NIP przy zamówieniu. Dane do faktury możesz zapisać w <a href="/konto/">swoim koncie</a>. Do każdego zamówienia wystawiamy dokument sprzedaży <span class="todo">[paragon/faktura - sposób dostarczenia do uzupełnienia]</span>.</p>
+    <p>Fakturę na firmę zamówisz, zaznaczając „Chcę fakturę na firmę” i podając NIP przy zamówieniu. Dane do faktury możesz zapisać w <a href="/konto/">swoim koncie</a>. Do każdego zamówienia wystawiamy dowód sprzedaży, a faktury wysyłamy e-mailem.</p>
   </section>
 
   <section id="problemy">
