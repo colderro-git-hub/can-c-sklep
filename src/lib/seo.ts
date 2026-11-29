@@ -35,6 +35,21 @@ export const SEO_PAGES: { path: string; label: string; title: string; descriptio
   { path: "/odstapienie-od-umowy/", label: "Zwroty i reklamacje", title: "Zwroty i reklamacje | Can-C", description: "Odstąpienie od umowy w 14 dni, zwrot produktu i reklamacje w sklepie Can-C. Formularz odstąpienia online." },
 ];
 
+// Domyślne tytuły i opisy wersji angielskiej (/en/...) - takie, jak w kodzie stron; w panelu można je nadpisać
+export const SEO_PAGES_EN: Record<string, { title: string; description: string }> = {
+  '/': { title: 'Can-C eye drops with N-acetylcarnosine', description: 'Original Can-C eye drops with N-acetylcarnosine. Free delivery, fast dispatch.' },
+  '/sklep/': { title: 'Shop | Can-C', description: 'All Can-C products: eye drops, drops for dogs and capsules. Free delivery in Poland.' },
+  '/stosowanie/': { title: 'How to use Can-C eye drops | Dosage and application', description: 'Can-C dosage, opening the vial and applying the drops correctly, step by step. Check how many packs you need.' },
+  '/faq/': { title: 'FAQ: common questions about Can-C eye drops', description: 'Ingredients, dosage, contact lenses, delivery, payments and returns. Answers to the most common questions about Can-C eye drops.' },
+  '/kontakt/': { title: 'Contact | Can-C', description: 'Contact Can-C customer service: questions about products, orders, returns and partnerships.' },
+  '/o-nas/': { title: 'About us | Can-C', description: 'The can-c.pl shop is run by Colderro Ewa Zimna. We have been selling original Can-C eye drops since 2013.' },
+  '/regulamin/': { title: 'Terms and conditions | Can-C', description: 'Terms and conditions of the can-c.pl online shop: orders, payments, delivery, returns, complaints and customer account.' },
+  '/polityka-prywatnosci/': { title: 'Privacy policy | Can-C', description: 'Privacy and cookie policy of the can-c.pl shop: what data we collect, why, who we share it with and what rights you have.' },
+  '/formy-dostawy/': { title: 'Delivery | Can-C', description: 'Free delivery in Poland: InPost Parcel Locker 24/7 and InPost courier. Processing time and parcel tracking at the Can-C shop.' },
+  '/formy-platnosci/': { title: 'Payment methods | Can-C', description: 'Payments at the Can-C shop: BLIK on the checkout page, card and fast transfer via Przelewy24, or traditional bank transfer.' },
+  '/odstapienie-od-umowy/': { title: 'Returns and complaints | Can-C', description: 'Withdrawal from the purchase within 14 days, returning products and complaints at the Can-C shop. Online withdrawal form.' },
+};
+
 export const SEO_LIMITS = { title: 60, description: 155 };
 const EMPTY: SeoSettings = { pages: {}, share: {}, org: {}, ai: {}, llms: {}, verify: {}, indexnow: {} };
 let cache: { at: number; value: SeoSettings } | null = null;

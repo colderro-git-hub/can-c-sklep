@@ -6,7 +6,7 @@ import { fmtDate, loadRedirects } from './redirects';
 
 // ---------- SEO ----------
 export type SeoPageDef = { path: string; label: string; title: string; description: string };
-export let seoData: { seo: any; pages: SeoPageDef[]; limits: { title: number; description: number } } | null = null;
+export let seoData: { seo: any; pages: SeoPageDef[]; pagesEn?: Record<string, { title: string; description: string }>; limits: { title: number; description: number } } | null = null;
 export const OG_ACCEPT = '.png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp';
 
 // Pole obrazu OG: podgląd 1200×630 (proporcje), wybór pliku, usunięcie; adres w ukrytym polu
@@ -58,13 +58,18 @@ export function counter(el: HTMLInputElement | HTMLTextAreaElement, out: HTMLEle
   el.addEventListener('input', upd); upd();
 }
 
+// Adresy angielskie stron (podgląd w panelu)
+const EN_PATHS: Record<string, string> = { '/': '/en/', '/sklep/': '/en/shop/', '/stosowanie/': '/en/how-to-use/', '/faq/': '/en/faq/', '/kontakt/': '/en/contact/', '/o-nas/': '/en/about/', '/regulamin/': '/en/terms/', '/polityka-prywatnosci/': '/en/privacy-policy/', '/formy-dostawy/': '/en/delivery/', '/formy-platnosci/': '/en/payment-methods/', '/odstapienie-od-umowy/': '/en/withdrawal/' };
+
 export async function loadSeo() {
   const list = $<HTMLElement>('[data-seo-pages]');
   try { seoData = await api('/api/admin/seo'); } catch (e) { list.innerHTML = `<p class="err">${esc((e as Error).message)}</p>`; return; }
   const { seo, pages, limits } = seoData!;
+  const pagesEn = seoData!.pagesEn || {};
+  const enPath = (p: string) => (EN_PATHS[p] ?? '/en/');
   list.innerHTML = pages.map((p) => {
     const o = seo.pages[p.path] || {};
-    const own = Boolean(o.title || o.description || o.ogImage);
+    const own = Boolean(o.title || o.description || o.ogImage || o.title_en || o.description_en);
     return `<details class="card seo-page" data-seo-path="${esc(p.path)}">
       <summary class="seo-page__sum">
         <span class="seo-page__name"><strong>${esc(p.label)}</strong><span class="muted small">${esc(p.path)}</span></span>
@@ -76,6 +81,12 @@ export async function loadSeo() {
             <label class="field">Tytuł strony (title) <span data-cnt-title></span><input class="input" name="title" maxlength="90" value="${esc(o.title || '')}" placeholder="${esc(p.title)}" /></label>
             <label class="field">Opis (meta description) <span data-cnt-desc></span><textarea class="input" name="description" rows="3" maxlength="300" placeholder="${esc(p.description)}">${esc(o.description || '')}</textarea></label>
             <label class="check"><input type="checkbox" name="noindex" ${o.noindex ? 'checked' : ''} /> Nie indeksuj tej strony w Google (noindex)</label>
+            <div class="seo-en">
+              <span class="seo-en__h">Wersja angielska <span class="muted small">${esc(enPath(p.path))}</span>${o.title_en && o.description_en ? '' : ' <span class="en-miss">Brak EN</span>'}</span>
+              <label class="field">Title (EN) <span data-cnt-title-en></span><input class="input" name="title_en" maxlength="90" value="${esc(o.title_en || '')}" placeholder="${esc(pagesEn[p.path]?.title || '')}" /></label>
+              <label class="field">Meta description (EN) <span data-cnt-desc-en></span><textarea class="input" name="description_en" rows="3" maxlength="300" placeholder="${esc(pagesEn[p.path]?.description || '')}">${esc(o.description_en || '')}</textarea></label>
+              <span class="muted small">Puste = tekst domyślny wersji angielskiej (szary podgląd w polu). Obraz i „Nie indeksuj” są wspólne dla obu wersji.</span>
+            </div>
           </div>
           <div class="stack">
             <div class="serp" aria-label="Podgląd w Google"><span class="serp__url">can-c.pl${esc(p.path === '/' ? '' : p.path.replace(/\/$/, '').replace(/\//g, ' › '))}</span><span class="serp__t" data-serp-t></span><span class="serp__d" data-serp-d></span></div>
@@ -94,6 +105,8 @@ export async function loadSeo() {
     const d = form.elements.namedItem('description') as HTMLTextAreaElement;
     counter(t, card.querySelector('[data-cnt-title]')!, limits.title);
     counter(d, card.querySelector('[data-cnt-desc]')!, limits.description);
+    counter(form.elements.namedItem('title_en') as HTMLInputElement, card.querySelector('[data-cnt-title-en]')!, limits.title);
+    counter(form.elements.namedItem('description_en') as HTMLTextAreaElement, card.querySelector('[data-cnt-desc-en]')!, limits.description);
     const serp = () => {
       const tt = t.value || t.placeholder, dd = d.value || d.placeholder;
       card.querySelector('[data-serp-t]')!.textContent = tt.length > limits.title + 2 ? tt.slice(0, limits.title).trimEnd() + '…' : tt;
@@ -102,10 +115,10 @@ export async function loadSeo() {
     t.addEventListener('input', serp); d.addEventListener('input', serp); serp();
     const save = async (msg = 'Zapisano SEO strony.') => {
       const fd = new FormData(form);
-      const r = await api('/api/admin/seo', { action: 'page', path, title: fd.get('title'), description: fd.get('description'), ogImage: fd.get('ogImage'), noindex: fd.get('noindex') !== null });
+      const r = await api('/api/admin/seo', { action: 'page', path, title: fd.get('title'), description: fd.get('description'), ogImage: fd.get('ogImage'), noindex: fd.get('noindex') !== null, title_en: fd.get('title_en'), description_en: fd.get('description_en') });
       seoData!.seo = r.seo;
       const o = r.seo.pages[path] || {};
-      const own = Boolean(o.title || o.description || o.ogImage);
+      const own = Boolean(o.title || o.description || o.ogImage || o.title_en || o.description_en);
       card.querySelector('.seo-page__pills')!.innerHTML = `${o.noindex ? '<span class="pill pill--warn">Nie indeksuj</span>' : ''}<span class="pill ${own ? 'pill--ok' : ''}">${own ? 'Własne' : 'Domyślne'}</span>`;
       toast(msg);
     };

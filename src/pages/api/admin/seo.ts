@@ -4,7 +4,7 @@ import type { APIRoute } from 'astro';
 import { getEnv, json } from '../../../lib/env';
 import { requireAdmin } from '../../../lib/admin-auth';
 import { db } from '../../../lib/supabase';
-import { SEO_PAGES, SEO_LIMITS, clearSeoCache, orgData, orgJsonLd, breadcrumbJsonLd, type SeoSettings } from '../../../lib/seo';
+import { SEO_PAGES, SEO_LIMITS, clearSeoCache, orgData, orgJsonLd, breadcrumbJsonLd, type SeoSettings , SEO_PAGES_EN } from '../../../lib/seo';
 import { getSite } from '../../../lib/site-settings';
 import { AI_BOTS, AI_BOT_IDS, getCustomRobots, defaultRobots, renderRobots } from '../../../lib/robots';
 import { buildLlms } from '../../../lib/llms';
@@ -48,7 +48,7 @@ export const GET: APIRoute = async ({ request, locals }) => {
   if (!(await requireAdmin(request, env))) return json(401, { error: 'Brak dostępu.' });
   try {
     const seo = await readSeo(env);
-    return json(200, { seo, pages: SEO_PAGES, limits: SEO_LIMITS, host: SITE_HOST, ...orgPreview(seo, await getSite(env)), ...(await botsPreview(env, seo)) });
+    return json(200, { seo, pages: SEO_PAGES, pagesEn: SEO_PAGES_EN, limits: SEO_LIMITS, host: SITE_HOST, ...orgPreview(seo, await getSite(env)), ...(await botsPreview(env, seo)) });
   } catch (e) {
     console.error('SEO GET: ' + (e instanceof Error ? e.message : String(e)));
     return json(500, { error: 'Nie udało się wczytać ustawień SEO.' });
@@ -77,6 +77,9 @@ export const POST: APIRoute = async ({ request, locals }) => {
       description: clean(b.description, 300),
       ogImage: String(b.ogImage || '').trim(),
       noindex: b.noindex === true,
+      // Wersja angielska (/en/...); puste = tytuł i opis domyślne wersji EN
+      title_en: clean(b.title_en, 90),
+      description_en: clean(b.description_en, 300),
     };
     if (!okImage(page.ogImage)) return json(422, { error: 'Nieprawidłowy adres obrazu. Wyślij plik przez panel.' });
     // Puste pola = wartości domyślne ze strony; nie trzymamy pustych wpisów

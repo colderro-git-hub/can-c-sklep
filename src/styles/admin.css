@@ -486,3 +486,7 @@ tr.flash td { background: var(--primary-a16) !important; transition: background 
 
 /* Znacznik pola bez tłumaczenia na angielski (znika po uzupełnieniu i zapisie) */
 .en-miss { display: inline-flex; align-items: center; height: 20px; padding: 0 8px; margin-left: 6px; border-radius: 99px; background: #FFF2E2; color: #B05E00; font-size: 11px; font-weight: 500; vertical-align: middle; white-space: nowrap; }
+
+/* SEO: pola wersji angielskiej w karcie strony */
+.seo-en { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; padding-top: 14px; border-top: 1px dashed var(--line, #E1E2E9); }
+.seo-en__h { font-weight: 500; }

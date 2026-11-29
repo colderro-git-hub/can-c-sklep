@@ -45,9 +45,9 @@ try {
   seo = await getSeo(env);
   if (env.SUPABASE_URL) site = await getSite(env, langOf(Astro.locals));
 } catch { /* strona statyczna */ }
-// Wersja EN: tytuł i opis z kodu (po angielsku); z panelu SEO tylko „Nie indeksuj” i obraz
+// Wersja EN: tytuł i opis z pól EN panelu SEO (puste = z kodu, po angielsku); „Nie indeksuj” i obraz wspólne
 const ovPl = seo.pages[seoPath(Astro.url.pathname)] ?? {};
-const ov = lang === 'en' ? { noindex: ovPl.noindex, ogImage: ovPl.ogImage } as typeof ovPl : ovPl;
+const ov = lang === 'en' ? { noindex: ovPl.noindex, ogImage: ovPl.ogImage, title: (ovPl as any).title_en, description: (ovPl as any).description_en } as typeof ovPl : ovPl;
 const enLive = (site as any).enIndexable === 'true';
 const title: string = ov.title || Astro.props.title;
 const description: string = ov.description || Astro.props.description;
