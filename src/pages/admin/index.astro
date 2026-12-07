@@ -425,6 +425,7 @@ import '../../styles/admin.css';
                     <option value="how_to_use">Stosowanie</option>
                     <option value="product">Karta produktu</option>
                     <option value="footer">Stopka</option>
+                    <option value="maintenance">Przerwa techniczna</option>
                   </select>
                   <div class="tabs pages-lang" role="group" aria-label="Język treści" data-page-lang>
                     <button type="button" class="tab" data-lang="pl" aria-pressed="true">PL</button>
@@ -703,6 +704,18 @@ import '../../styles/admin.css';
                   </div>
                 </div>
               </div>
+            </div>
+
+            <div class="card" data-maint-card>
+              <div class="card__head"><h2 class="card__title">Przerwa techniczna</h2><span class="st" data-maint-state></span></div>
+              <p class="muted">Na wypadek awarii albo większych prac: zamiast sklepu (także wersji /en/) klienci widzą stronę przerwy technicznej, a składanie zamówień jest zablokowane. Działają dalej: ten panel, powiadomienia o płatnościach z Przelewy24, Furgonetka i poczta. Google dostaje kod „chwilowo niedostępne” (503), więc pozycje w wynikach nie spadną przy krótkiej przerwie. Treść strony (PL i EN) zmienisz w <strong>Strony → Przerwa techniczna</strong>. Zmiana działa w ciągu minuty.</p>
+              <div class="actions">
+                <button type="button" class="btn btn--danger" data-maint-on>Włącz przerwę techniczną</button>
+                <button type="button" class="btn" data-maint-off hidden>Wyłącz przerwę - otwórz sklep</button>
+                <a class="btn btn--outline" href="/przerwa-techniczna/" target="_blank" rel="noopener">Podgląd strony przerwy</a>
+                <a class="btn btn--outline" href="/en/" target="_blank" rel="noopener" data-maint-en hidden>Podgląd EN</a>
+              </div>
+              <p class="muted small" data-maint-bypass-wrap hidden>Ty (ta przeglądarka) widzisz sklep normalnie, żeby sprawdzić go przed otwarciem. <button type="button" class="link" data-maint-bypass>Pokaż mi stronę przerwy</button></p>
             </div>
 
             <form class="stack" data-settings-form novalidate>

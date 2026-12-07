@@ -119,6 +119,7 @@ export async function openOrder(id: string, push = true) {
       ${o.customers?.admin_note ? `<div class="box box--amber"><strong>Notatka o kliencie:</strong> ${esc(o.customers.admin_note)}</div>` : ''}
       ${wc ? '<div class="box box--amber">Zamówienie z WooCommerce (import). Do dnia startu obsługuj je w obecnym sklepie - tu tylko podgląd i notatki.</div>' : ''}
       <div class="meta"><span class="st st--${o.status}">${STATUS[o.status] || esc(o.status)}</span><span>${date(o.created_at)}</span>${o.paid_at ? `<span>· opłacone ${date(o.paid_at)}</span>` : ''}</div>
+      ${wc ? '' : stageHtml(o)}
 
       <div class="sec"><h3 class="sec__t">Produkty</h3>
         <ul class="items">${o.order_items.map((i: any) => `<li><span>${i.product_id ? `<button type="button" class="link" data-open-product="${esc(i.product_id)}">${esc(i.name)}</button>` : esc(i.name)} × ${i.qty}${i.discount ? ` <span class="muted">(rabat ${pln(i.discount)})</span>` : ''}</span><span>${pln(i.total)}</span></li>`).join('')}
@@ -204,14 +205,11 @@ export async function openOrder(id: string, push = true) {
         </form>
       </details>` : ''}
 
-      <div class="actions">
-        ${can(['paid', 'packing', 'shipped']) ? '<button type="button" class="btn btn--outline btn--sm" data-act="complete">Zrealizowane</button>' : ''}
+      ${can(['paid', 'packing', 'on_hold', 'pending_payment']) ? `<div class="sec"><h3 class="sec__t">Inne działania</h3><div class="actions">
+        ${can(['paid', 'packing']) ? '<button type="button" class="btn btn--outline btn--sm" data-act="complete" title="Bez numeru przesyłki, np. odbiór osobisty">Zrealizowane bez wysyłki</button>' : ''}
         ${can(['paid', 'packing']) ? '<button type="button" class="btn btn--outline btn--sm" data-act="hold">Wstrzymaj</button>' : ''}
-        ${can(['on_hold']) ? '<button type="button" class="btn btn--outline btn--sm" data-act="unhold">Przywróć</button>' : ''}
-        ${can(['pending_payment', 'cancelled']) && o.payment_provider !== BANK_PROVIDER ? '<button type="button" class="btn btn--sm" data-act="check_payment">Sprawdź płatność w P24</button>' : ''}
-        ${o.payment_provider === BANK_PROVIDER && o.status === 'pending_payment' ? '<button type="button" class="btn btn--sm" data-act="finalize_bank">Oznacz jako opłacone</button>' : ''}
         ${can(['pending_payment', 'paid', 'packing', 'on_hold']) ? '<button type="button" class="btn btn--danger btn--sm" data-act="cancel">Anuluj</button>' : ''}
-      </div>
+      </div></div>` : ''}
 
       ${wc ? '' : `<details class="sec manual" data-edit-wrap>
         <summary>Edytuj dane zamówienia</summary>
@@ -280,6 +278,14 @@ export async function openOrder(id: string, push = true) {
       try { const r = await api('/api/admin/order', { action: 'ifirma_push', id }); toast(r.updated ? 'Zaktualizowano w ifirma.' : 'Dodano do ifirma.'); openOrder(id, false); }
       catch (e) { toast((e as Error).message, true); btn.disabled = false; }
     });
+    // Pasek etapów: przyciski otwierające formularz kompletowania / ręcznej wysyłki niżej
+    body.querySelectorAll<HTMLButtonElement>('[data-stage-open]').forEach((b) => b.addEventListener('click', () => {
+      const target = b.dataset.stageOpen === 'pack' ? body.querySelector<HTMLDetailsElement>('[data-pack-wrap]') : body.querySelector<HTMLDetailsElement>('[data-ship]')?.closest('details');
+      if (!target) return;
+      target.open = true;
+      target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      target.querySelector<HTMLElement>('textarea, input[name="tracking"]')?.focus({ preventScroll: true });
+    }));
     body.querySelectorAll<HTMLButtonElement>('[data-act]').forEach((b) => b.addEventListener('click', async () => {
       if (b.dataset.act === 'cancel' && !confirm('Anulować zamówienie?')) return;
       if (b.dataset.act === 'finalize_bank') { if (!confirm('Oznacz zamówienie jako opłacone? Użyj po zaksięgowaniu przelewu na koncie bankowym.')) return; await act({ id, action: 'finalize_bank' }); return; }
@@ -307,4 +313,57 @@ export async function act(payload: any) {
 if (location.hash.startsWith('#zamowienie/')) {
   const oid = location.hash.split('/')[1];
   setTimeout(() => { document.querySelector<HTMLButtonElement>('[data-tab="orders"]')?.click(); if (oid && /^[0-9a-f-]{36}$/i.test(oid)) openOrder(oid); }, 0);
+}
+
+// ---------- Etap zamówienia: pasek kroków + „Co teraz” z jednym głównym działaniem ----------
+const STAGES = ['Złożone', 'Płatność', 'Kompletowanie', 'Wysyłka', 'Zrealizowane'];
+function stageHtml(o: any): string {
+  const bank = o.payment_provider === BANK_PROVIDER;
+  const st = o.status as string;
+  // Który krok jest bieżący (0-4); zamówienia zakończone inaczej (anulowane, zwrócone) - osobny komunikat
+  const idx = st === 'pending_payment' ? 1 : st === 'paid' || st === 'on_hold' ? 2 : st === 'packing' ? 3 : st === 'shipped' ? 4 : st === 'completed' ? 5 : -1;
+  const btn = (attrs: string, label: string, primary = true) => `<button type="button" class="btn ${primary ? '' : 'btn--outline '}btn--sm" ${attrs}>${label}</button>`;
+  let tone = 'now', title = '', text = '', actions = '';
+  switch (st) {
+    case 'pending_payment':
+      if (bank) { title = 'Czekamy na przelew'; text = 'Sprawdź konto bankowe. Gdy wpłata z numerem zamówienia w tytule jest zaksięgowana, potwierdź ją - klient dostanie e-mail, a zamówienie przejdzie do kompletowania.'; actions = btn('data-act="finalize_bank"', 'Potwierdź wpłatę'); }
+      else { title = 'Czekamy na płatność online'; text = 'Nic nie musisz robić - po płatności BLIK / Przelewy24 status zmieni się sam. Nieopłacone zamówienie anuluje się po 24 godzinach. Jeśli klient pisze, że zapłacił, sprawdź płatność.'; actions = btn('data-act="check_payment"', 'Sprawdź płatność w P24', false); }
+      break;
+    case 'paid':
+      title = 'Opłacone - przygotuj paczkę'; text = 'Krok 1 z 2: zacznij kompletowanie (klient dostanie e-mail, że przygotowujemy zamówienie). Możesz też od razu nadać paczkę w Furgonetce.';
+      actions = btn('data-stage-open="pack"', 'Rozpocznij kompletowanie') + `<a class="btn btn--outline btn--sm" href="${FURG}" target="_blank" rel="noopener">Od razu nadaj w Furgonetce</a>`;
+      break;
+    case 'packing':
+      title = 'Kompletowanie - nadaj paczkę'; text = 'Krok 2 z 2: nadaj paczkę w Furgonetce. Numer przesyłki wróci tu sam, status zmieni się na „Wysłane”, a klient dostanie e-mail.';
+      actions = `<a class="btn btn--sm" href="${FURG}" target="_blank" rel="noopener">Nadaj w Furgonetce</a>` + btn('data-stage-open="ship"', 'Wpisz numer przesyłki ręcznie', false);
+      break;
+    case 'on_hold':
+      tone = 'warn'; title = 'Wstrzymane'; text = 'Zamówienie czeka na wyjaśnienie (np. kontakt z klientem). Gdy sprawa jest załatwiona, wznów realizację.';
+      actions = btn('data-act="unhold"', 'Wznów realizację');
+      break;
+    case 'shipped':
+      title = 'Paczka w drodze'; text = 'Nic nie musisz robić. Po doręczeniu możesz oznaczyć zamówienie jako zrealizowane - jeśli tego nie zrobisz, sklep zrobi to sam po 14 dniach.';
+      actions = btn('data-act="complete"', 'Oznacz jako zrealizowane', false);
+      break;
+    case 'completed':
+      tone = 'done'; title = 'Zakończone'; text = 'Zamówienie zostało zrealizowane. Nic do zrobienia.';
+      break;
+    case 'cancelled':
+      tone = 'bad'; title = 'Anulowane'; text = bank ? 'Zamówienie anulowane.' : 'Zamówienie anulowane. Jeśli klient jednak zapłacił, sprawdź płatność w P24 - opłacone zamówienie wróci do realizacji.';
+      actions = bank ? '' : btn('data-act="check_payment"', 'Sprawdź płatność w P24', false);
+      break;
+    case 'refunded':
+      tone = 'bad'; title = 'Zwrócone'; text = 'Pieniądze oznaczone jako zwrócone klientowi. Szczegóły zwrotu poniżej.';
+      break;
+    default:
+      tone = 'bad'; title = STATUS[st] || st; text = '';
+  }
+  const steps = idx < 0 ? '' : `<ol class="stage__steps" aria-label="Etap zamówienia">${STAGES.map((n, i) => {
+    const state = i < idx || (idx === 5 && i === 4) ? 'done' : i === idx ? 'now' : '';
+    const label = i === 2 && st === 'on_hold' ? 'Wstrzymane' : n;
+    return `<li class="stage__s ${state ? `stage__s--${state}` : ''}${i === 2 && st === 'on_hold' ? ' stage__s--hold' : ''}"><span class="stage__n">${state === 'done' ? '✓' : i + 1}</span><span class="stage__l">${label}</span></li>`;
+  }).join('')}</ol>`;
+  return `<div class="stage stage--${tone}">${steps}
+    <div class="stage__now"><span class="stage__k">Co teraz</span><strong class="stage__t">${esc(title)}</strong>${text ? `<span class="stage__x">${esc(text)}</span>` : ''}${actions ? `<div class="actions">${actions}</div>` : ''}</div>
+  </div>`;
 }

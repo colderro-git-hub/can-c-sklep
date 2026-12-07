@@ -5,6 +5,7 @@ import { requireAdmin } from '../../../lib/admin-auth';
 import { getSite, clearSiteCache, SITE_KEYS, CONTENT_KEYS } from '../../../lib/site-settings';
 import { getCustomRobots, clearRobotsCache, defaultRobots, invalidRobotsLines, renderRobots, ROBOTS_MAX } from '../../../lib/robots';
 import { getSeo } from '../../../lib/seo';
+import { bypassCookie } from '../../../lib/maintenance';
 
 export const prerender = false;
 
@@ -22,6 +23,28 @@ export const POST: APIRoute = async ({ request, locals }) => {
   if (!admin) return json(401, { error: 'Brak dostępu.' });
   let b: any;
   try { b = await request.json(); } catch { return json(400, { error: 'Nieprawidłowe dane.' }); }
+
+  // Przerwa techniczna: włącz / wyłącz (zapis od razu) i podgląd sklepu mimo przerwy (ciasteczko tylko dla tej przeglądarki)
+  if (b.action === 'maintenance' || b.action === 'maintenance_bypass') {
+    try {
+      const on = b.on === true;
+      if (b.action === 'maintenance') {
+        const [row] = await db(env).select<{ value: Record<string, unknown> }>('settings?select=value&key=eq.site');
+        const prev = row?.value ?? {};
+        await db(env).upsert('settings', { key: 'site', value: { ...prev, maintenance: on ? 'true' : '' }, updated_at: new Date().toISOString(), updated_by: admin }, 'key', 'key');
+        clearSiteCache();
+        console.log(`Admin ${admin} ${on ? 'WŁĄCZYŁ' : 'wyłączył'} przerwę techniczną`);
+      }
+      // Włączenie przerwy daje adminowi od razu podgląd sklepu; wyłączenie - usuwa ciasteczko
+      const bypass = on;
+      return new Response(JSON.stringify({ ok: true, maintenance: b.action === 'maintenance' ? on : undefined, bypass }), {
+        status: 200, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Set-Cookie': await bypassCookie(env, bypass) },
+      });
+    } catch (e) {
+      console.error('Konfiguracja: przerwa techniczna - ' + (e instanceof Error ? e.message : String(e)));
+      return json(500, { error: 'Nie udało się zapisać przerwy technicznej.' });
+    }
+  }
 
   // robots.txt - osobny zapis (klucz settings 'robots'); pusta treść = domyślna
   // GTM ID - osobna akcja, nie wymaga pełnych danych sklepu

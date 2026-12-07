@@ -23,6 +23,7 @@ export const CONTENT_DEFAULTS = {
   hours_en: '',
   replyTime_en: '',
   enIndexable: '',        // 'true' = wersja /en/ widoczna w Google (sitemap, hreflang, bez noindex)
+  maintenance: '',        // 'true' = przerwa techniczna: zamiast sklepu strona /przerwa-techniczna (kod 503)
 };
 
 // Pola z wersją angielską (klucz_en w settings.site)

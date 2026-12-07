@@ -3,7 +3,7 @@
 import type { Env } from './env';
 import { db } from './supabase';
 
-export type PageKey = 'home' | 'faq' | 'about' | 'how_to_use' | 'footer' | 'product';
+export type PageKey = 'home' | 'faq' | 'about' | 'how_to_use' | 'footer' | 'product' | 'maintenance';
 
 type Row = { key: string; page: string; section: string; sort_order: number; data: Record<string, unknown>; en?: boolean };
 

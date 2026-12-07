@@ -7,6 +7,7 @@ export const settingsForm = $<HTMLFormElement>('[data-settings-form]');
 export async function loadSettings() {
   try {
     const { site } = await api('/api/admin/ustawienia');
+    maintState((site as any).maintenance === 'true');
     const gtmInput = document.querySelector<HTMLInputElement>('[data-s-gtmId]');
     if (gtmInput) gtmInput.value = String((site as any).gtmId ?? '');
     const local = (iso: string) => { if (!iso) return ''; const d = new Date(iso); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
@@ -132,4 +133,39 @@ settingsForm.addEventListener('submit', async (e) => {
   for (const k of ['noticeFrom', 'noticeTo']) if (body[k]) body[k] = new Date(String(body[k])).toISOString();
   try { await api('/api/admin/ustawienia', body); toast('Zapisano ustawienia.'); loadSettings(); }
   catch (err) { toast((err as Error).message, true); }
+});
+
+// ---------- Przerwa techniczna ----------
+function maintState(on: boolean) {
+  const st = document.querySelector<HTMLElement>('[data-maint-state]');
+  if (!st) return;
+  st.textContent = on ? 'Sklep zamknięty' : 'Sklep otwarty';
+  st.className = `st ${on ? 'st--cancelled' : 'st--shipped'}`;
+  (document.querySelector('[data-maint-on]') as HTMLElement).hidden = on;
+  (document.querySelector('[data-maint-off]') as HTMLElement).hidden = !on;
+  (document.querySelector('[data-maint-en]') as HTMLElement).hidden = !on;
+  (document.querySelector('[data-maint-bypass-wrap]') as HTMLElement).hidden = !on;
+}
+document.querySelector('[data-maint-on]')?.addEventListener('click', async () => {
+  if (!confirm('Włączyć przerwę techniczną? Klienci zobaczą stronę przerwy zamiast sklepu i nie złożą zamówienia.')) return;
+  try { await api('/api/admin/ustawienia', { action: 'maintenance', on: true }); maintState(true); toast('Przerwa techniczna włączona. Ty nadal widzisz sklep w tej przeglądarce.'); }
+  catch (e) { toast((e as Error).message, true); }
+});
+document.querySelector('[data-maint-off]')?.addEventListener('click', async () => {
+  if (!confirm('Wyłączyć przerwę techniczną i otworzyć sklep dla klientów?')) return;
+  try { await api('/api/admin/ustawienia', { action: 'maintenance', on: false }); maintState(false); toast('Sklep otwarty.'); }
+  catch (e) { toast((e as Error).message, true); }
+});
+// Podgląd: przełącza, czy ta przeglądarka widzi sklep (do sprawdzenia przed otwarciem), czy stronę przerwy jak klienci
+let bypassOn = true;
+document.querySelector('[data-maint-bypass]')?.addEventListener('click', async (e) => {
+  const b = e.currentTarget as HTMLButtonElement;
+  try {
+    bypassOn = !bypassOn;
+    await api('/api/admin/ustawienia', { action: 'maintenance_bypass', on: bypassOn });
+    const wrap = document.querySelector('[data-maint-bypass-wrap]')!;
+    wrap.firstChild!.textContent = bypassOn ? 'Ty (ta przeglądarka) widzisz sklep normalnie, żeby sprawdzić go przed otwarciem. ' : 'Ty (ta przeglądarka) widzisz stronę przerwy, tak jak klienci. ';
+    b.textContent = bypassOn ? 'Pokaż mi stronę przerwy' : 'Pokaż mi sklep';
+    window.open('/', '_blank');
+  } catch (err) { bypassOn = !bypassOn; toast((err as Error).message, true); }
 });

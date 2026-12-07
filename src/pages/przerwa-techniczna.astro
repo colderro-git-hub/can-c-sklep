@@ -1,0 +1,108 @@
+---
+// Strona przerwy technicznej: pokazywana zamiast całego sklepu, gdy w /admin → Ustawienia sklepu włączono „Przerwę techniczną”
+// (middleware podmienia każdą stronę na tę, z kodem 503). Treść: /admin → Strony → Przerwa techniczna (PL i EN).
+export const prerender = false;
+import '@fontsource/poppins/latin-300.css';
+import '@fontsource/poppins/latin-ext-300.css';
+import '@fontsource/poppins/latin-400.css';
+import '@fontsource/poppins/latin-ext-400.css';
+import '../styles/global.css';
+import { getEnv } from '../lib/env';
+import { getPageContent, getSection } from '../lib/page-content';
+import { getSite, CONTENT_DEFAULTS } from '../lib/site-settings';
+import { langOf } from '../lib/i18n';
+import { imgUrl, srcset } from '../lib/img';
+import { site as configSite } from '../config';
+
+const lang = langOf(Astro.locals);
+const DEF = {
+  pl: { badge: 'Przerwa techniczna', h1: 'Wracamy | za chwilę', lead: 'Pracujemy nad sklepem, żeby działał jeszcze lepiej. Zajrzyj do nas za chwilę - Twój koszyk na Ciebie poczeka.', contact_label: 'W pilnych sprawach napisz do nas:', image_url: '', image_alt: '' },
+  en: { badge: 'Maintenance break', h1: 'We will be | back shortly', lead: 'We are working on the shop to make it even better. Please come back in a moment - your cart will wait for you.', contact_label: 'For urgent matters, write to us:', image_url: '', image_alt: '' },
+}[lang];
+
+let c: Record<string, any> = { ...DEF };
+let site: Record<string, any> = { ...configSite, ...CONTENT_DEFAULTS };
+let logo = '';
+try {
+  const env = await getEnv(Astro.locals);
+  if (env.SUPABASE_URL) {
+    const [rows, s] = await Promise.all([getPageContent(env, 'maintenance', lang).catch(() => []), getSite(env, lang).catch(() => null)]);
+    const sec = getSection<Record<string, any>>(rows, 'maintenance.main');
+    if (sec) for (const [k, v] of Object.entries(sec)) if (typeof v === 'string' && v.trim()) c[k] = v;
+    if (s) { site = s; logo = (s as any).logoHeader || ''; }
+  }
+} catch { /* bez bazy: teksty domyślne */ }
+
+const esc = (t: string) => t.replace(/[&<>"']/g, (x) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[x]!);
+const h1 = String(c.h1).split('|').map((x) => esc(x.trim())).filter(Boolean).join('<br />');
+const paras = String(c.lead).split(/\n\s*\n/).map((x) => x.trim()).filter(Boolean);
+const title = lang === 'en' ? 'Maintenance break | Can-C' : 'Przerwa techniczna | Can-C';
+Astro.response.headers.set('Cache-Control', 'no-store');
+Astro.response.headers.set('X-Robots-Tag', 'noindex');
+---
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>{title}</title>
+    <link rel="icon" href="/favicon/light" />
+    <link rel="apple-touch-icon" href="/favicon/apple" />
+  </head>
+  <body class="mt">
+    <main class="mt__card">
+      <div class="mt__txt">
+        <div class="mt__top">
+          {logo ? <img class="mt__logo" src={logo} alt="Can-C" height="40" /> : <span class="mt__logo mt__logo--txt">Can-C</span>}
+          <nav class="mt__lang" aria-label={lang === 'en' ? 'Language' : 'Język'}>
+            <a href="/" aria-current={lang === 'pl' ? 'true' : undefined} lang="pl">PL</a>
+            <a href="/en/" aria-current={lang === 'en' ? 'true' : undefined} lang="en">EN</a>
+          </nav>
+        </div>
+        <span class="mt__badge"><span class="mt__dot" aria-hidden="true"></span>{c.badge}</span>
+        <h1 class="mt__h1" set:html={h1} />
+        {paras.map((p) => <p class="mt__lead">{p}</p>)}
+        {c.contact_label && site.email && (
+          <p class="mt__contact">{c.contact_label} <a href={`mailto:${site.email}`}>{site.email}</a>{site.phone && <><br />{lang === 'en' ? 'Phone' : 'Telefon'}: <a href={`tel:${String(site.phone).replace(/\s/g, '')}`}>{site.phone}</a></>}</p>
+        )}
+        <p class="mt__foot">{site.company}</p>
+      </div>
+      {c.image_url && (
+        <div class="mt__img">
+          <img src={imgUrl(c.image_url, 1200)} srcset={srcset(c.image_url, [480, 800, 1200]) || undefined} sizes="(max-width: 900px) 92vw, 480px" alt={c.image_alt || ''} />
+        </div>
+      )}
+    </main>
+  </body>
+</html>
+
+<style>
+  .mt { min-height: 100vh; min-height: 100dvh; margin: 0; display: grid; place-items: center; padding: 24px; box-sizing: border-box; background: var(--band); }
+  .mt__card { width: min(1040px, 100%); display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; align-items: center; background: var(--surface); border-radius: 40px; padding: 48px; box-sizing: border-box; box-shadow: var(--shadow-soft); }
+  .mt__card:has(.mt__img) { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
+  .mt__txt { display: flex; flex-direction: column; align-items: flex-start; gap: 20px; }
+  .mt__top { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 12px; }
+  .mt__logo { height: 40px; width: auto; display: block; }
+  .mt__logo--txt { font-size: 28px; font-weight: 400; color: var(--primary); line-height: 40px; }
+  .mt__lang { display: flex; gap: 4px; }
+  .mt__lang a { min-width: 40px; height: 32px; display: grid; place-items: center; border-radius: 99px; font-size: 14px; color: var(--ink); text-decoration: none; }
+  .mt__lang a[aria-current] { background: var(--band); font-weight: 500; }
+  .mt__badge { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 14px; border-radius: 99px; background: var(--accent-soft); color: var(--accent-text); font-size: 14px; }
+  .mt__dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); animation: mt-pulse 1.6s ease-in-out infinite; }
+  @keyframes mt-pulse { 50% { opacity: .35; } }
+  .mt__h1 { margin: 0; font-size: clamp(40px, 6vw, 72px); line-height: 1.05; font-weight: 300; letter-spacing: -0.02em; color: var(--ink); }
+  .mt__lead { margin: 0; max-width: 560px; font-size: 18px; line-height: 28px; font-weight: 300; color: var(--muted); }
+  .mt__contact { margin: 8px 0 0; padding: 16px 20px; border-radius: 20px; background: var(--band); font-size: 16px; line-height: 26px; color: var(--ink); }
+  .mt__contact a { color: var(--accent-text); }
+  .mt__foot { margin: 8px 0 0; font-size: 13px; color: var(--muted); }
+  .mt__img { border-radius: 90% 24px 24px 24px / 70% 24px 24px 24px; overflow: hidden; background: var(--image); aspect-ratio: 4 / 5; }
+  .mt__img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  @media (max-width: 900px) {
+    .mt { padding: 16px; align-items: start; }
+    .mt__card, .mt__card:has(.mt__img) { grid-template-columns: minmax(0, 1fr); padding: 28px 22px; border-radius: 28px; gap: 24px; }
+    .mt__img { order: -1; aspect-ratio: 4 / 3; border-radius: 70% 20px 20px 20px / 60% 20px 20px 20px; }
+    .mt__lead { font-size: 16px; line-height: 26px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .mt__dot { animation: none; } }
+</style>

@@ -9,6 +9,8 @@ import { typoResponse } from './lib/typography';
 import { installErrorHook, queueError, flushErrors } from './lib/alerts';
 import { enToPl } from './lib/i18n';
 import { errorEn } from './i18n/errors';
+import { getSite } from './lib/site-settings';
+import { MAINTENANCE_ALLOW, BYPASS_COOKIE, bypassToken } from './lib/maintenance';
 
 // Każde console.error trafia do dziennika błędów; krytyczne - na e-mail (lib/alerts.ts)
 installErrorHook();
@@ -23,7 +25,8 @@ export const onRequest = defineMiddleware(async (context, next) => {
   let res: Response;
   try { res = await route(context, next); }
   catch (e) { queueError('HTTP 500', `${context.request.method} ${context.url.pathname}: ${e instanceof Error ? e.message : String(e)}`); await scheduleFlush(context); throw e; }
-  if (res.status >= 500) queueError(`HTTP ${res.status}`, `${context.request.method} ${context.url.pathname}`);
+  // 503 z przerwy technicznej to nie awaria - bez wpisu w dzienniku błędów i alertu
+  if (res.status >= 500 && res.headers.get('X-Maintenance') !== '1') queueError(`HTTP ${res.status}`, `${context.request.method} ${context.url.pathname}`);
   await scheduleFlush(context);
   // API wywołane ze strony angielskiej (Referer /en/...): komunikaty błędów po angielsku
   if (context.url.pathname.startsWith('/api/') && !context.url.pathname.startsWith('/api/admin/')) {
@@ -58,6 +61,10 @@ async function route(context: APIContext, next: MiddlewareNext): Promise<Respons
   if (context.isPrerendered) return next();
   const { pathname, search } = context.url;
 
+  // Przerwa techniczna (Ustawienia sklepu): każda strona sklepu = /przerwa-techniczna z kodem 503
+  const gate = await maintenanceGate(context, next);
+  if (gate) return gate;
+
   // Wersja angielska: /en/... → ta sama strona polska z locals.lang = 'en' (adres w przeglądarce zostaje angielski)
   if (pathname === '/en' || pathname.startsWith('/en/')) {
     if (pathname === '/en') return new Response(null, { status: 301, headers: { Location: '/en/' } });
@@ -89,4 +96,31 @@ async function route(context: APIContext, next: MiddlewareNext): Promise<Respons
     await later(context.locals, logNotFound(env, pathname + search, ref, context.request.headers.get('user-agent')));
   }
   return res;
+}
+
+// Przerwa techniczna: zwraca odpowiedź zastępczą albo null (sklep działa normalnie)
+async function maintenanceGate(context: APIContext, next: MiddlewareNext): Promise<Response | null> {
+  const { pathname } = context.url;
+  if (MAINTENANCE_ALLOW.test(pathname)) return null;
+  let env: Awaited<ReturnType<typeof getEnv>> | null = null;
+  try { env = await getEnv(context.locals); } catch { return null; }
+  if (!env?.SUPABASE_URL) return null;
+  const site = await getSite(env).catch(() => null);
+  if ((site as any)?.maintenance !== 'true') return null;
+  // Podgląd dla admina (ciasteczko z panelu)
+  const ck = context.cookies.get(BYPASS_COOKIE)?.value;
+  if (ck && ck === (await bypassToken(env))) return null;
+  const en = pathname === '/en' || pathname.startsWith('/en/');
+  if (pathname.startsWith('/api/')) {
+    const ref = context.request.headers.get('referer') || '';
+    const isEn = /^https?:\/\/[^/]+\/en(\/|$)/.test(ref);
+    return new Response(JSON.stringify({ error: isEn ? 'The shop is temporarily closed for maintenance. Please try again shortly.' : 'Sklep ma przerwę techniczną. Spróbuj ponownie za chwilę.' }), {
+      status: 503, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Retry-After': '1800', 'Cache-Control': 'no-store', 'X-Maintenance': '1' },
+    });
+  }
+  if (en) (context.locals as any).lang = 'en';
+  const res = await next('/przerwa-techniczna/');
+  const h = new Headers(res.headers);
+  h.set('Retry-After', '1800'); h.set('Cache-Control', 'no-store'); h.set('X-Robots-Tag', 'noindex'); h.set('X-Maintenance', '1');
+  return new Response(res.body, { status: 503, headers: h });
 }

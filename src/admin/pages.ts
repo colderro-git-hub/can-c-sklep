@@ -161,10 +161,21 @@ export const PAGES_META: Record<string, any> = {
     { key: 'footer.columns', label: 'Kolumny linków', schema: { columns: { type: 'array', label: 'Kolumny JSON [{title, links:[{href,label}]}]' } } },
     { key: 'footer.badges', label: 'Metody płatności / dostawy', schema: { items: { type: 'list', label: 'Elementy (jedna linia = jeden element)' } } },
   ]},
+  // Strona pokazywana zamiast sklepu, gdy w Ustawieniach sklepu włączono przerwę techniczną
+  maintenance: { label: 'Przerwa techniczna', previewHref: '/przerwa-techniczna/', sections: [
+    { key: 'maintenance.main', label: 'Przerwa techniczna (włączasz w Ustawieniach sklepu)', schema: {
+      badge: { type: 'text', label: 'Etykieta nad nagłówkiem' },
+      h1: { type: 'text', label: 'Nagłówek', hint: '| = nowa linia' },
+      lead: { type: 'textarea', label: 'Opis', hint: 'Pusta linia = nowy akapit. Np. kiedy wracacie i co z zamówieniami.' },
+      contact_label: { type: 'text', label: 'Tekst przed e-mailem kontaktowym', hint: 'E-mail i telefon z Ustawień sklepu. Puste = bez kontaktu.' },
+      image_url: { type: 'image', label: 'Zdjęcie (opcjonalne)', hint: 'Na komputerze po prawej, na telefonie nad tekstem. Pionowe.' },
+      image_alt: { type: 'text', label: 'Alt zdjęcia' },
+    }},
+  ]},
 };
 
 // Sekcje, których nie da się wyłączyć (nagłówki stron, stopka) - pozostałe mają przełącznik „Sekcja widoczna”
-export const ALWAYS_ON = new Set(['how_to_use.intro', 'about.intro', 'footer.columns', 'footer.badges']);
+export const ALWAYS_ON = new Set(['how_to_use.intro', 'about.intro', 'footer.columns', 'footer.badges', 'maintenance.main']);
 // Pola bez regulacji rozmiaru (linki, alt, etykiety przycisków)
 export const NO_SIZE = /(href|_alt|_label|button|badge|^cta_label)$/;
 export const pageSelect = $<HTMLSelectElement>('[data-page-select]');
