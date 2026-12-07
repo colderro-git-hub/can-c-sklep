@@ -105,14 +105,69 @@ export const GET: APIRoute = async ({ request, url, locals }) => {
   }
 };
 
-// Notatka o kliencie: { id, note }
+// Notatka o kliencie: { id, note } | { action: 'create', ... } | { id, action: 'update'|'delete' }
 export const POST: APIRoute = async ({ request, locals }) => {
   const env = await getEnv(locals);
   const admin = await requireAdmin(request, env);
   if (!admin) return json(401, { error: 'Brak dostępu.' });
   let b: any;
   try { b = await request.json(); } catch { return json(400, { error: 'Nieprawidłowe dane.' }); }
+
+  // Nowy klient (np. zamówienie przez telefon): { action: 'create', email, ... }
+  if (b.action === 'create') {
+    const sb = db(env);
+    const email = str(b.email, 200).toLowerCase();
+    const phone = cleanPhone(b.phone);
+    const locker = str(b.default_locker, 15).toUpperCase();
+    const addr = { street: str(b.street, 120), postcode: str(b.postcode, 6), city: str(b.city, 60), country: str(b.country, 2).toUpperCase() || 'PL' };
+    const inv = { company: str(b.company, 150), nip: str(b.nip, 13).replace(/\D/g, ''), street: str(b.invStreet, 120), postcode: str(b.invPostcode, 6), city: str(b.invCity, 60) };
+    const hasInv = Boolean(inv.company || inv.nip);
+    const errors: string[] = [];
+    if (!EMAIL_RE.test(email)) errors.push('Nieprawidłowy e-mail.');
+    if (phone && !validPhone(phone)) errors.push('Telefon: 9 cyfr.');
+    if (locker && !LOCKER_RE.test(locker)) errors.push('Nieprawidłowy kod Paczkomatu.');
+    if (addr.postcode && !POSTCODE_RE.test(addr.postcode)) errors.push('Kod pocztowy: 00-000.');
+    if (hasInv && (!inv.company || !validNip(inv.nip))) errors.push('Faktura: podaj firmę i poprawny NIP.');
+    if (errors.length) return json(422, { error: errors.join(' ') });
+    try {
+      const [dup] = await sb.select<{ id: string }>(`customers?select=id&email=eq.${encodeURIComponent(email)}`);
+      if (dup) return json(409, { error: 'Klient z tym e-mailem już istnieje.', id: dup.id });
+      const consent = b.marketing_consent === true;
+      const [row] = await sb.insert('customers', {
+        email, first_name: str(b.first_name, 60) || null, last_name: str(b.last_name, 60) || null, phone: phone || null,
+        default_locker: locker || null, default_address: addr.street || addr.city ? addr : null, billing: hasInv ? inv : null,
+        admin_note: str(b.note, 1000) || null,
+        ...(consent ? { marketing_consent: true, consent_at: new Date().toISOString(), consent_source: `panel (${admin})` } : {}),
+      }, 'id');
+      if (consent) await logConsent(sb, { email, customer_id: row.id, action: 'granted', source: `panel (${admin})` });
+      console.log(`Admin ${admin} dodał klienta ${email}`);
+      return json(200, { id: row.id });
+    } catch (e) {
+      console.error('Nowy klient: ' + (e instanceof Error ? e.message : String(e)));
+      return json(500, { error: 'Nie udało się dodać klienta.' });
+    }
+  }
+
   if (!/^[0-9a-f-]{36}$/i.test(b?.id || '')) return json(400, { error: 'Nieprawidłowy klient.' });
+
+  // Trwałe usunięcie klienta: { id, action: 'delete' }. Zamówienia zostają (wymogi księgowe), ale tracą powiązanie z kartą klienta.
+  if (b.action === 'delete') {
+    const sb = db(env);
+    const [cur] = await sb.select<any>(`customers?select=id,email,user_id&id=eq.${b.id}`);
+    if (!cur) return json(404, { error: 'Nie znaleziono klienta.' });
+    try {
+      const orders = await sb.select<{ id: string }>(`orders?select=id&customer_id=eq.${b.id}&limit=1000`);
+      await sb.remove(`customers?id=eq.${b.id}`);
+      console.log(`Admin ${admin} USUNĄŁ klienta ${cur.email}`);
+      const warnings: string[] = [];
+      if (orders.length) warnings.push(`Zamówienia (${orders.length}) zostały w panelu - dokumenty sprzedaży trzeba przechowywać przez 5 lat. Nie są już powiązane z kartą klienta.`);
+      if (cur.user_id) warnings.push('Klient ma konto w sklepie - po zalogowaniu zobaczy puste konto i utworzy się nowa karta klienta.');
+      return json(200, { ok: true, warning: warnings.join(' ') });
+    } catch (e) {
+      console.error('Usuwanie klienta: ' + (e instanceof Error ? e.message : String(e)));
+      return json(500, { error: 'Nie udało się usunąć klienta.' });
+    }
+  }
 
   // Edycja danych klienta: { id, action: 'update', ... }
   if (b.action === 'update') {

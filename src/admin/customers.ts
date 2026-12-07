@@ -102,6 +102,15 @@ export async function openCustomer(id: string, push = true) {
         </form>
       </details>
 
+      <details class="sec manual" data-cdel-wrap>
+        <summary>Usuń klienta</summary>
+        <form class="sec" data-cdel>
+          <p class="muted small">Karta klienta zniknie z panelu razem z notatką, zgodami i kodami osobistymi. ${c.orders_count ? `Zamówienia (<strong>${c.orders_count}</strong>) zostaną w panelu - dokumenty sprzedaży trzeba przechowywać przez 5 lat - ale stracą powiązanie z tą kartą.` : 'Klient nie ma zamówień.'}${c.has_account ? ' Klient ma konto w sklepie: po zalogowaniu zobaczy puste konto, a karta utworzy się od nowa.' : ''} Tej operacji nie można cofnąć.</p>
+          <label class="field">Wpisz e-mail klienta, żeby potwierdzić<input class="input" name="confirm" autocomplete="off" placeholder="${esc(c.email)}" /></label>
+          <div class="actions"><button class="btn btn--danger btn--sm">Usuń klienta na stałe</button></div>
+        </form>
+      </details>
+
       <details class="sec manual">
         <summary>Wyślij kod rabatowy</summary>
         <form class="sec" data-pcode>
@@ -136,6 +145,17 @@ export async function openCustomer(id: string, push = true) {
       ev.preventDefault();
       try { await api('/api/admin/klienci', { id, note: new FormData(ev.target as HTMLFormElement).get('note') }); toast('Zapisano notatkę.'); loadCustomers(); }
       catch (err) { toast((err as Error).message, true); }
+    });
+    body.querySelector<HTMLFormElement>('[data-cdel]')!.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const typed = String(new FormData(ev.target as HTMLFormElement).get('confirm') || '').trim().toLowerCase();
+      if (typed !== String(c.email).toLowerCase()) { toast('Wpisz e-mail klienta, żeby potwierdzić usunięcie.', true); return; }
+      if (!confirm(`Usunąć klienta ${c.email} na stałe? Tej operacji nie można cofnąć.`)) return;
+      try {
+        const r = await api('/api/admin/klienci', { id, action: 'delete' });
+        toast(r.warning || 'Klient usunięty.', Boolean(r.warning));
+        openDrawer(false); loadCustomers();
+      } catch (err) { toast((err as Error).message, true); }
     });
     body.querySelector<HTMLFormElement>('[data-pcode]')!.addEventListener('submit', async (ev) => {
       ev.preventDefault();
@@ -176,3 +196,42 @@ $('[data-c-next]').addEventListener('click', () => { cState.page++; loadCustomer
 export const cRowOpen = (e: Event) => { const t = e.target as HTMLElement; if (t.closest('[data-stop]')) return; const tr = t.closest('tr[data-cid]') as HTMLElement | null; if (tr) openCustomer(tr.dataset.cid!); };
 $('[data-c-rows]').addEventListener('click', cRowOpen);
 $('[data-c-rows]').addEventListener('keydown', (e) => { if ((e as KeyboardEvent).key === 'Enter') cRowOpen(e); });
+
+// ---------- Nowy klient (dodany ręcznie w panelu) ----------
+export function newCustomer() {
+  const body = $('[data-d-body]');
+  openDrawer(true); $('[data-drawer]').classList.add('drawer--wide');
+  $('[data-d-title]').textContent = 'Nowy klient';
+  body.innerHTML = `
+    <form class="sec" data-cnew>
+      <p class="muted small">Karta klienta do zamówień składanych telefonicznie albo mailem. Zamówienie dla tego klienta utworzysz potem w zakładce Zamówienia („Nowe zamówienie”), wpisując ten sam e-mail.</p>
+      <div class="row2"><label class="field">Imię<input class="input" name="first_name" /></label><label class="field">Nazwisko<input class="input" name="last_name" /></label></div>
+      <label class="field">E-mail<input class="input" name="email" type="email" required placeholder="jan@przyklad.pl" /></label>
+      <div class="row2"><label class="field">Telefon<input class="input" name="phone" /></label><label class="field">Paczkomat<input class="input" name="default_locker" placeholder="np. WRO01M" /></label></div>
+      <label class="field">Ulica i numer<input class="input" name="street" /></label>
+      <div class="row2"><label class="field">Kod pocztowy<input class="input" name="postcode" placeholder="00-000" /></label><label class="field">Miejscowość<input class="input" name="city" /></label></div>
+      <div class="row2"><label class="field">Firma<input class="input" name="company" /></label><label class="field">NIP<input class="input" name="nip" /></label></div>
+      <label class="field">Adres firmy<input class="input" name="invStreet" /></label>
+      <div class="row2"><label class="field">Kod<input class="input" name="invPostcode" /></label><label class="field">Miejscowość<input class="input" name="invCity" /></label></div>
+      <label class="field">Notatka (widoczna przy zamówieniach)<textarea class="input" name="note" rows="2" maxlength="1000"></textarea></label>
+      <label class="check"><input type="checkbox" name="marketing_consent" /> Zgoda marketingowa (zaznacz tylko, jeśli klient ją wyraził - zapiszemy datę i źródło)</label>
+      <div class="actions"><button class="btn btn--sm">Dodaj klienta</button></div>
+    </form>`;
+  body.querySelector<HTMLFormElement>('[data-cnew]')!.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const fd = new FormData(ev.target as HTMLFormElement);
+    const p: Record<string, unknown> = Object.fromEntries([...fd.entries()].map(([k, v]) => [k, String(v)]));
+    p.marketing_consent = fd.get('marketing_consent') !== null;
+    try {
+      const r = await api('/api/admin/klienci', { action: 'create', ...p });
+      toast('Dodano klienta.');
+      loadCustomers();
+      openCustomer(r.id, false);
+    } catch (err) {
+      const msg = (err as Error).message;
+      toast(msg, true);
+      if (msg.includes('już istnieje')) loadCustomers();
+    }
+  });
+}
+$('[data-c-new]').addEventListener('click', () => newCustomer());

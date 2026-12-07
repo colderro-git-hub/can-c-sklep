@@ -66,6 +66,22 @@ $<HTMLInputElement>('[data-sel-all]').addEventListener('change', (e) => {
   syncBulk();
 });
 $('[data-bulk-to]').addEventListener('change', syncBulk);
+// Trwałe usunięcie zaznaczonych zamówień (np. testowych przed startem) - z potwierdzeniem słowem USUWAM
+$('[data-bulk-del]').addEventListener('click', async () => {
+  const n = selected.size;
+  const answer = prompt(`Usunąć ${n} ${n === 1 ? 'zamówienie' : 'zamówienia'} na stałe, razem z pozycjami i historią? Tej operacji nie można cofnąć.\n\nWpisz USUWAM, żeby potwierdzić.`);
+  if (!answer || answer.trim().toUpperCase() !== 'USUWAM') return;
+  const btn = $<HTMLButtonElement>('[data-bulk-del]');
+  btn.disabled = true;
+  try {
+    const r = await api('/api/admin/order', { action: 'bulk_delete', ids: [...selected], confirm: 'USUWAM' });
+    toast(`Usunięto: ${r.deleted}.${r.warning ? ` ${r.warning}` : ''}`, Boolean(r.warning));
+    selected.clear();
+    syncBulk();
+    loadOrders();
+  } catch (e) { toast((e as Error).message, true); }
+  finally { btn.disabled = false; }
+});
 $('[data-bulk-clear]').addEventListener('click', () => { selected.clear(); document.querySelectorAll<HTMLInputElement>('[data-rows] [data-sel]').forEach((b) => { b.checked = false; b.closest('tr')?.classList.remove('is-sel'); }); syncBulk(); });
 $('[data-bulk-go]').addEventListener('click', async () => {
   const to = $<HTMLSelectElement>('[data-bulk-to]').value;
@@ -211,6 +227,16 @@ export async function openOrder(id: string, push = true) {
         ${can(['pending_payment', 'paid', 'packing', 'on_hold']) ? '<button type="button" class="btn btn--danger btn--sm" data-act="cancel">Anuluj</button>' : ''}
       </div></div>` : ''}
 
+      ${wc ? '' : `<details class="sec manual" data-del-wrap>
+        <summary>Usuń zamówienie na stałe</summary>
+        <form class="sec" data-del>
+          <p class="muted small">Zamówienie zniknie z panelu razem z pozycjami, historią zdarzeń i naliczonymi promocjami. Tej operacji nie da się cofnąć. ${o.paid_at ? 'To zamówienie zostało <strong>opłacone</strong> - dokumenty sprzedaży trzeba przechowywać przez 5 lat, więc usuwaj tylko zamówienia testowe. Sprawdź też, czy nie trzeba usunąć go w ifirma.' : 'Zamówienie nie zostało opłacone.'} Zwykle lepszym wyborem jest „Anuluj”.</p>
+          <label class="check"><input type="checkbox" name="restock" /> Przywróć stany magazynowe (produkty wracają na stan)</label>
+          <label class="field">Wpisz numer zamówienia (<strong>${o.number}</strong>), żeby potwierdzić<input class="input" name="confirm" inputmode="numeric" autocomplete="off" placeholder="${o.number}" /></label>
+          <div class="actions"><button class="btn btn--danger btn--sm">Usuń zamówienie na stałe</button></div>
+        </form>
+      </details>`}
+
       ${wc ? '' : `<details class="sec manual" data-edit-wrap>
         <summary>Edytuj dane zamówienia</summary>
         <form class="sec" data-oedit>
@@ -286,6 +312,17 @@ export async function openOrder(id: string, push = true) {
       target.scrollIntoView({ behavior: 'smooth', block: 'center' });
       target.querySelector<HTMLElement>('textarea, input[name="tracking"]')?.focus({ preventScroll: true });
     }));
+    body.querySelector<HTMLFormElement>('[data-del]')?.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const fd = new FormData(ev.target as HTMLFormElement);
+      if (String(fd.get('confirm') || '').trim() !== String(o.number)) { toast(`Wpisz numer zamówienia (${o.number}), żeby potwierdzić usunięcie.`, true); return; }
+      if (!confirm(`Usunąć zamówienie ${o.number} na stałe? Tej operacji nie można cofnąć.`)) return;
+      try {
+        const r = await api('/api/admin/order', { action: 'delete', id, confirm: 'USUWAM', restock: fd.get('restock') !== null });
+        toast(r.warning || `Zamówienie ${o.number} usunięte.`, Boolean(r.warning));
+        openDrawer(false); loadOrders();
+      } catch (err) { toast((err as Error).message, true); }
+    });
     body.querySelectorAll<HTMLButtonElement>('[data-act]').forEach((b) => b.addEventListener('click', async () => {
       if (b.dataset.act === 'cancel' && !confirm('Anulować zamówienie?')) return;
       if (b.dataset.act === 'finalize_bank') { if (!confirm('Oznacz zamówienie jako opłacone? Użyj po zaksięgowaniu przelewu na koncie bankowym.')) return; await act({ id, action: 'finalize_bank' }); return; }

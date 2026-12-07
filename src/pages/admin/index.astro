@@ -158,6 +158,7 @@ import '../../styles/admin.css';
                 </select>
                 <label class="check" data-bulk-notify-wrap><input type="checkbox" data-bulk-notify checked /> Wyślij e-maile</label>
                 <button type="button" class="btn btn--sm" data-bulk-go>Zmień status</button>
+                <button type="button" class="btn btn--danger btn--sm" data-bulk-del title="Usuwa zamówienia na stałe, razem z historią">Usuń na stałe</button>
                 <button type="button" class="link" data-bulk-clear>Odznacz</button>
               </div>
               <div class="table-wrap">
@@ -208,6 +209,7 @@ import '../../styles/admin.css';
                 <div class="actions">
                   <a class="btn btn--outline btn--sm" data-c-csv href="/api/admin/klienci?format=csv">Pobierz CSV</a>
                   <a class="btn btn--outline btn--sm" data-c-match href="/api/admin/klienci?format=match" title="Lista do Google Ads / Meta - tylko osoby ze zgodą marketingową">Eksport Customer Match</a>
+                  <button type="button" class="btn btn--sm" data-c-new>Dodaj klienta</button>
                 </div>
               </div>
               <div class="tabs" role="tablist" aria-label="Segmenty klientów">

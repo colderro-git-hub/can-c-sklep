@@ -41,6 +41,7 @@ export const GET: APIRoute = async ({ request, url, locals }) => {
 // Akcje: { id, action: 'ship'|'pack'|'complete'|'hold'|'unhold'|'cancel'|'refund'|'note', carrier?, tracking?, note?, notify?, message? }
 // refund: { amount (grosze, domyślnie całość), restock, notify, message (do klienta) }
 // bulk:   { action: 'bulk', ids: [...], to: 'pack'|'complete'|'hold'|'unhold'|'cancel', notify?, message? }
+// delete / bulk_delete: trwałe usunięcie zamówień (confirm: 'USUWAM', restock?) - kasuje też pozycje i historię
 const ALLOWED: Record<string, { from: string[]; to?: string }> = {
   ship: { from: ['paid', 'packing', 'on_hold'], to: 'shipped' },
   pack: { from: ['paid', 'on_hold'], to: 'packing' },          // kompletowanie + mail do klienta
@@ -186,6 +187,37 @@ export const POST: APIRoute = async ({ request, locals }) => {
     } catch (e) {
       console.error('Admin zbiorczo: ' + (e instanceof Error ? e.message : String(e)));
       return json(500, { error: 'Błąd zapisu.' });
+    }
+  }
+
+  // Trwałe usunięcie zamówienia (np. zamówień testowych przed startem sklepu). Kasuje też pozycje,
+  // historię zdarzeń, naliczone promocje i wysłane przypomnienia. Potwierdzenie: confirm = 'USUWAM'.
+  if (b?.action === 'delete' || b?.action === 'bulk_delete') {
+    const raw = b.action === 'delete' ? [String(b.id ?? '')] : (Array.isArray(b.ids) ? b.ids.map(String) : []);
+    const list = [...new Set(raw)].filter((x) => UUID.test(x)).slice(0, 200);
+    if (!list.length) return json(400, { error: 'Zaznacz zamówienia do usunięcia.' });
+    if (String(b.confirm ?? '').trim().toUpperCase() !== 'USUWAM') return json(400, { error: 'Brak potwierdzenia usunięcia.' });
+    try {
+      const sb = db(env);
+      const rows = await sb.select<any>(`orders?select=id,number,status,paid_at&id=in.(${list.join(',')})`);
+      if (!rows.length) return json(404, { error: 'Nie znaleziono zamówień (mogły już zostać usunięte).' });
+      const warnings: string[] = [];
+      // Stany magazynowe: produkty wracają na stan tylko na wyraźne życzenie (zamówienia testowe zwykle nie zeszły ze stanu)
+      if (b.restock === true) {
+        for (const o of rows) {
+          try { await sb.rpc('restore_order_stock', { p_order: o.id }); }
+          catch (e) { console.error(`Usuwanie ${o.number} - stan magazynowy: ` + (e instanceof Error ? e.message : String(e))); warnings.push(`Nie udało się przywrócić stanów magazynowych (nr ${o.number}).`); }
+        }
+        clearCatalogCache();
+      }
+      await sb.remove(`orders?id=in.(${rows.map((o: any) => o.id).join(',')})`);
+      const paid = rows.filter((o: any) => o.paid_at).length;
+      if (paid) warnings.push(`Usunięto ${paid} ${paid === 1 ? 'opłacone zamówienie' : 'opłaconych zamówień'} - sprawdź, czy nie trzeba ich też usunąć w ifirma i w Przelewy24.`);
+      console.log(`Admin ${admin} USUNĄŁ TRWALE zamówienia: ${rows.map((o: any) => o.number).join(', ')}`);
+      return json(200, { ok: true, deleted: rows.length, numbers: rows.map((o: any) => o.number), warning: warnings.join(' ') });
+    } catch (e) {
+      console.error('Usuwanie zamówień: ' + (e instanceof Error ? e.message : String(e)));
+      return json(500, { error: 'Nie udało się usunąć zamówień.' });
     }
   }
 
