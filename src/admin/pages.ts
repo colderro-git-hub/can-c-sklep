@@ -354,7 +354,7 @@ export function renderPageSections(page: string, rows: any[]) {
     return;
   }
 
-  pagesList.innerHTML = (en ? '<p class="muted small" style="margin:0 0 12px">Wersja angielska. Puste pole = tekst polski (podany pod etykietą). Widoczność sekcji, rozmiary tekstów i adresy linków są wspólne z wersją PL.</p>' : '') + meta.sections.map((sec: any) => {
+  pagesList.innerHTML = (en ? '<p class="muted small" style="margin:0 0 12px">Wersja angielska. Puste pole = tekst polski (podany pod etykietą). Widoczność sekcji, rozmiary tekstów i adresy linków są wspólne z wersją PL.</p>' : '') + meta.sections.map((sec: any, idx: number) => {
     const plData = rowMap[sec.key]?.data ?? {};
     const data = en ? enOf(sec.key) : plData;
     const fields = Object.entries(sec.schema)
@@ -362,13 +362,22 @@ export function renderPageSections(page: string, rows: any[]) {
       .map(([fk, fSchema]: [string, any]) => fieldHtml(fk, fSchema, data[fk], data.__sizes?.[fk], en ? (plData[fk] ?? '') : undefined)).join('');
     const hidden = plData.__hidden === true;
     const missing = !rowMap[sec.key];
+    const enMiss = (() => { const n = enMissingCount(sec.schema, plData, enOf(sec.key)); return n ? ` <span class="en-miss" title="Pola bez tłumaczenia na angielski">Brak EN: ${n}</span>` : ''; })();
+    const visCtl = ALWAYS_ON.has(sec.key) || en ? '' : `<label class="check sec-vis"><input type="checkbox" name="__visible" ${hidden ? '' : 'checked'} /> Sekcja widoczna na stronie</label>`;
     return `<form class="card${hidden ? ' is-off' : ''}" data-page-form="${esc(sec.key)}">
-      <div class="card__head"><h2 class="card__title">${esc(sec.label)}${(() => { const n = enMissingCount(sec.schema, plData, enOf(sec.key)); return n ? ` <span class="en-miss" title="Pola bez tłumaczenia na angielski">Brak EN: ${n}</span>` : ''; })()}</h2>
-        <span class="actions">${rowMap[sec.key]?.updated_at ? `<span class="muted small">Zmienione: ${date(rowMap[sec.key].updated_at)}</span>` : ''}
-        ${ALWAYS_ON.has(sec.key) || en ? (en ? '<span class="pill">EN</span>' : '') : `<label class="check sec-vis"><input type="checkbox" name="__visible" ${hidden ? '' : 'checked'} /> Sekcja widoczna</label>`}</span></div>
-      ${missing ? '<p class="err small">Tej sekcji nie ma jeszcze w bazie - uruchom najnowszy skrypt SQL z paczki (supabase/), inaczej zapis się nie uda.</p>' : ''}
-      ${fields}
-      <div class="actions"><button class="btn btn--sm">Zapisz sekcję</button></div>
+      <details class="pg-sec"${idx === 0 ? ' open' : ''}>
+        <summary>
+          <h2 class="card__title">${esc(sec.label)}${enMiss}</h2>
+          <span class="actions">${hidden ? '<span class="pill">Ukryta</span>' : ''}${en ? '<span class="pill">EN</span>' : ''}${rowMap[sec.key]?.updated_at ? `<span class="muted small">Zmienione: ${date(rowMap[sec.key].updated_at)}</span>` : ''}</span>
+          <svg class="pg-sec__chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9.5 6 6 6-6" /></svg>
+        </summary>
+        <div class="pg-sec__body">
+          ${missing ? '<p class="err small">Tej sekcji nie ma jeszcze w bazie - uruchom najnowszy skrypt SQL z paczki (supabase/), inaczej zapis się nie uda.</p>' : ''}
+          ${visCtl}
+          ${fields}
+          <div class="actions"><button class="btn btn--sm">Zapisz sekcję</button></div>
+        </div>
+      </details>
     </form>`;
   }).join('');
 

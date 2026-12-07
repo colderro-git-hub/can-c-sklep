@@ -129,12 +129,7 @@ import '../../styles/admin.css';
             <div class="card">
               <div class="card__head">
                 <h2 class="card__title">Zamówienia klientów</h2>
-                <button type="button" class="btn btn--sm" data-new-order>+ Nowe zamówienie</button>
-                <form class="search" data-search role="search">
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="m20 20-4.2-4.2" /></svg>
-                  <label class="sr-only" for="q">Szukaj</label>
-                  <input id="q" name="q" type="search" placeholder="Numer lub e-mail" />
-                </form>
+                <div class="actions"><button type="button" class="btn btn--sm" data-new-order>+ Nowe zamówienie</button></div>
               </div>
               <div class="tabs" role="tablist" aria-label="Status">
                 <button type="button" class="tab" data-status="paid" aria-pressed="true">Do wysłania <span data-count="paid"></span></button>
@@ -147,6 +142,13 @@ import '../../styles/admin.css';
                 <button type="button" class="tab" data-status="refunded" aria-pressed="false">Zwrócone</button>
                 <button type="button" class="tab" data-status="" aria-pressed="false">Wszystkie</button>
               </div>
+              <form class="c-tools" data-search role="search">
+                <span class="search">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="m20 20-4.2-4.2" /></svg>
+                  <label class="sr-only" for="q">Szukaj</label>
+                  <input id="q" name="q" type="search" placeholder="Numer lub e-mail" />
+                </span>
+              </form>
               <div class="bulk" data-bulk hidden>
                 <strong data-bulk-count></strong>
                 <select class="input" data-bulk-to aria-label="Zmień status zaznaczonych">
@@ -209,7 +211,7 @@ import '../../styles/admin.css';
                 <div class="actions">
                   <a class="btn btn--outline btn--sm" data-c-csv href="/api/admin/klienci?format=csv">Pobierz CSV</a>
                   <a class="btn btn--outline btn--sm" data-c-match href="/api/admin/klienci?format=match" title="Lista do Google Ads / Meta - tylko osoby ze zgodą marketingową">Eksport Customer Match</a>
-                  <button type="button" class="btn btn--sm" data-c-new>Dodaj klienta</button>
+                  <button type="button" class="btn btn--sm" data-c-new>+ Dodaj klienta</button>
                 </div>
               </div>
               <div class="tabs" role="tablist" aria-label="Segmenty klientów">
@@ -223,7 +225,7 @@ import '../../styles/admin.css';
                 <button type="button" class="tab" data-seg="no_orders" aria-pressed="false">Bez zakupów</button>
               </div>
               <form class="c-tools" data-c-search role="search">
-                <span class="search search--wide">
+                <span class="search">
                   <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="m20 20-4.2-4.2" /></svg>
                   <label class="sr-only" for="cq">Szukaj klienta</label>
                   <input id="cq" type="search" placeholder="Imię i nazwisko, e-mail, telefon, miejscowość" />
