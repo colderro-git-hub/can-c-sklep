@@ -64,7 +64,7 @@ Astro.response.headers.set('X-Robots-Tag', 'noindex');
         <h1 class="mt__h1" set:html={h1} />
         {paras.map((p) => <p class="mt__lead">{p}</p>)}
         {c.contact_label && site.email && (
-          <p class="mt__contact">{c.contact_label} <a href={`mailto:${site.email}`}>{site.email}</a>{site.phone && <><br />{lang === 'en' ? 'Phone' : 'Telefon'}: <a href={`tel:${String(site.phone).replace(/\s/g, '')}`}>{site.phone}</a></>}</p>
+          <p class="mt__contact">{c.contact_label} <a href={`mailto:${site.email}`}>{site.email}</a></p>
         )}
         <p class="mt__foot">{site.company}</p>
       </div>
