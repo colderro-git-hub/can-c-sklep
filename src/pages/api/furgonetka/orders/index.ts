@@ -2,6 +2,7 @@ import type { APIRoute } from 'astro';
 import { getEnv, json } from '../../../../lib/env';
 import { db } from '../../../../lib/supabase';
 import { authorized, fromWarsaw, toFurgonetkaOrder } from '../../../../lib/furgonetka';
+import { later } from '../../../../lib/background';
 
 export const prerender = false;
 
@@ -23,9 +24,22 @@ export const GET: APIRoute = async ({ request, url, locals }) => {
         `&source=in.(${sources})&status=in.(paid,packing,on_hold,shipped,completed,cancelled)` +
         `&updated_at=gt.${encodeURIComponent(since)}&order=updated_at.asc&limit=${limit}`,
     );
+    // Ślad w historii zamówienia: że Furgonetka je pobrała (raz, przy pierwszym pobraniu)
+    if (rows.length) await later(locals, markPulled(env, rows.map((o: any) => o.id)).catch((e) => console.error('Furgonetka pull mark: ' + (e instanceof Error ? e.message : String(e)))));
     return json(200, rows.map((o) => toFurgonetkaOrder(o, env.FURGONETKA_COURIER_SERVICE || 'inpostkurier')));
   } catch (e) {
     console.error('Furgonetka orders: ' + (e instanceof Error ? e.message : String(e)));
     return json(500, { error: 'Server error' });
   }
 };
+
+// Zapisuje zdarzenie furgonetka_pull dla zamówień, które jeszcze go nie mają.
+async function markPulled(env: any, ids: string[]) {
+  const sb = db(env);
+  const seen = await sb.select<{ order_id: string }>(
+    `order_events?select=order_id&type=eq.furgonetka_pull&order_id=in.(${ids.join(',')})`,
+  );
+  const had = new Set(seen.map((r) => r.order_id));
+  const fresh = ids.filter((id) => !had.has(id));
+  if (fresh.length) await sb.insert('order_events', fresh.map((id) => ({ order_id: id, type: 'furgonetka_pull', data: {} })), 'id');
+}

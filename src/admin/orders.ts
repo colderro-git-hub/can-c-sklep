@@ -1,5 +1,5 @@
 // Panel admina - moduł „orders” (wydzielony z admin/index.astro).
-import { $, BAD, BANK_ACCOUNT, BANK_PROVIDER, EVENT, FURG, STATUS, api, date, delivery, esc, pln, state, toast, trackLink, type Order } from './core';
+import { $, BAD, BANK_ACCOUNT, BANK_PROVIDER, EVENT, furgUrl, STATUS, api, date, delivery, esc, pln, state, toast, trackLink, type Order } from './core';
 import { bindLinks } from './navigation';
 
 // ---------- Lista zamówień ----------
@@ -170,7 +170,7 @@ export async function openOrder(id: string, push = true) {
         <div class="box box--blue">
           <strong>Wysyłka</strong>
           <span class="muted">Zamówienie trafia do Furgonetki automatycznie. Po nadaniu numer przesyłki wróci tu sam, status zmieni się na „Wysłane”, a klient dostanie e-mail.</span>
-          <div class="actions"><a class="btn btn--sm" href="${FURG}" target="_blank" rel="noopener">Nadaj w Furgonetce</a></div>
+          <div class="actions"><a class="btn btn--sm" href="${furgUrl(o.number)}" target="_blank" rel="noopener">Nadaj w Furgonetce</a></div>
           <details class="manual"><summary>Wpisz numer przesyłki ręcznie</summary>
             <form data-ship class="sec">
               <div class="row2">
@@ -368,11 +368,11 @@ function stageHtml(o: any): string {
       break;
     case 'paid':
       title = 'Opłacone - przygotuj paczkę'; text = 'Krok 1 z 2: zacznij kompletowanie (klient dostanie e-mail, że przygotowujemy zamówienie). Możesz też od razu nadać paczkę w Furgonetce.';
-      actions = btn('data-stage-open="pack"', 'Rozpocznij kompletowanie') + `<a class="btn btn--outline btn--sm" href="${FURG}" target="_blank" rel="noopener">Od razu nadaj w Furgonetce</a>`;
+      actions = btn('data-stage-open="pack"', 'Rozpocznij kompletowanie') + `<a class="btn btn--outline btn--sm" href="${furgUrl(o.number)}" target="_blank" rel="noopener">Od razu nadaj w Furgonetce</a>`;
       break;
     case 'packing':
       title = 'Kompletowanie - nadaj paczkę'; text = 'Krok 2 z 2: nadaj paczkę w Furgonetce. Numer przesyłki wróci tu sam, status zmieni się na „Wysłane”, a klient dostanie e-mail.';
-      actions = `<a class="btn btn--sm" href="${FURG}" target="_blank" rel="noopener">Nadaj w Furgonetce</a>` + btn('data-stage-open="ship"', 'Wpisz numer przesyłki ręcznie', false);
+      actions = `<a class="btn btn--sm" href="${furgUrl(o.number)}" target="_blank" rel="noopener">Nadaj w Furgonetce</a>` + btn('data-stage-open="ship"', 'Wpisz numer przesyłki ręcznie', false);
       break;
     case 'on_hold':
       tone = 'warn'; title = 'Wstrzymane'; text = 'Zamówienie czeka na wyjaśnienie (np. kontakt z klientem). Gdy sprawa jest załatwiona, wznów realizację.';

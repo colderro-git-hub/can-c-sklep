@@ -21,8 +21,11 @@ export const TURNSTILE_SITE_KEY = '1x00000000000000000000AA';
 export const FURGONETKA_MAP_KEY = '';
 
 // ---------- Furgonetka: integracja własna ----------
-// Adres panelu Furgonetki, w którym nadajesz przesyłki (zakładka ze sprzedażą / zamówieniami ze sklepów).
-export const FURGONETKA_PANEL_URL = 'https://furgonetka.pl/konto';
+// Adres panelu Furgonetki otwierany przyciskiem „Nadaj w Furgonetce".
+// Wewnętrznego identyfikatora zamówienia w Furgonetce nie znamy (ona nam go nie przekazuje),
+// więc link prowadzi do listy zamówień. Jeśli lista przyjmuje numer w adresie (np. jako parametr
+// wyszukiwania), wstaw tu {number} - zostanie podmieniony na numer zamówienia.
+export const FURGONETKA_PANEL_URL = 'https://furgonetka.pl/konto/zamowione';
 // Domyślna paczka podpowiadana w Furgonetce (cm / kg) i waga jednej sztuki produktu.
 export const PARCEL_DEFAULTS = { width: 20, height: 10, depth: 8, weightPerItem: 0.1 };
 // Stawka VAT produktów (%) – SPRAWDŹ z księgowością, wpływa tylko na dane przekazywane Furgonetce.
