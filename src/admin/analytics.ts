@@ -251,13 +251,4 @@ document.querySelector('[data-tab="analytics"]')?.addEventListener('click', () =
 // CSS analityki
 // CSS analityki przeniesiony do głównego bloku <style>
 
-// ===== CSS dla CMS Stron =====
-document.head.insertAdjacentHTML('beforeend', `<style>
-  .faq-cms__item { background: var(--card); box-shadow: inset 0 0 0 1px var(--line); margin-bottom: 4px; }
-  .faq-cms__q { list-style: none; cursor: pointer; min-height: 56px; padding: 12px 16px; display: flex; align-items: center; gap: 10px; }
-  .faq-cms__q::-webkit-details-marker { display: none; }
-  .faq-cms__label { flex: 1; font-size: 0.9375rem; }
-  .faq-cms__form { padding: 0 16px 16px; display: flex; flex-direction: column; gap: 12px; }
-  .faq-cms__check { align-self: flex-end; }
-  .pill--ok { background: var(--ok-a08); color: var(--ok); }
-</style>`);
+// CSS edytora FAQ (.faq-cms*) przeniesiony do src/styles/admin.css
