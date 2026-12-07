@@ -170,7 +170,10 @@ export async function openOrder(id: string, push = true) {
         <div class="box box--blue">
           <strong>Wysyłka</strong>
           <span class="muted">Zamówienie trafia do Furgonetki automatycznie. Po nadaniu numer przesyłki wróci tu sam, status zmieni się na „Wysłane”, a klient dostanie e-mail.</span>
-          <div class="actions"><a class="btn btn--sm" href="${furgUrl(o.number)}" target="_blank" rel="noopener">Nadaj w Furgonetce</a></div>
+          ${(() => { const pull = events.find((e: any) => e.type === 'furgonetka_pull');
+            return pull
+              ? `<span class="badge-inline badge-inline--ok">W Furgonetce od ${date(pull.created_at)}</span>`
+              : '<span class="badge-inline">Jeszcze nie pobrane przez Furgonetkę</span>'; })()}
           <details class="manual"><summary>Wpisz numer przesyłki ręcznie</summary>
             <form data-ship class="sec">
               <div class="row2">

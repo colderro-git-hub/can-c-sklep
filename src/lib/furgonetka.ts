@@ -23,7 +23,8 @@ export function authorized(request: Request, env: Env) {
   const expected = env.FURGONETKA_API_KEY || '';
   if (expected.length < 24) { console.error('Furgonetka: brak lub za krótki FURGONETKA_API_KEY'); return false; }
   const ok = safeEqual(readApiKey(request), expected);
-  if (!ok) console.warn('Furgonetka: odrzucono klucz. Nagłówki żądania: ' + [...request.headers.keys()].join(', '));
+  // console.error (nie warn) - tylko error trafia do logu błędów w /admin
+  if (!ok) console.error('Furgonetka: odrzucono klucz (token w panelu Furgonetki nie zgadza się z FURGONETKA_API_KEY). Nagłówki żądania: ' + [...request.headers.keys()].join(', '));
   return ok;
 }
 
