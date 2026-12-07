@@ -306,11 +306,12 @@ import '../../styles/admin.css';
             </div>
             <div data-auto-pane="reviews" class="stack" hidden>
               <div class="card">
-                <div class="card__head"><h2 class="card__title">Prośba o opinię po wysyłce</h2><span class="st" data-rr-state></span></div>
-                <p class="muted">Kilka dni po wysyłce klient dostaje maila z produktami z zamówienia i gwiazdkami 1-5. Kliknięcie otwiera formularz opinii z wybraną oceną; opinia dostaje „Zweryfikowany zakup” i trafia do moderacji (Opinie). Wysyłka raz na zamówienie, tylko produkty, których klient jeszcze nie ocenił. Działa w tym samym codziennym cronie co przypomnienia o kuracji.</p>
+                <div class="card__head"><h2 class="card__title">Prośba o opinię po doręczeniu</h2><span class="st" data-rr-state></span></div>
+                <p class="muted">Kilka dni po odebraniu paczki klient dostaje maila z produktami z zamówienia i gwiazdkami 1-5. Datę odbioru zna automat śledzenia InPostu; jeśli doręczenia nikt nie potwierdził, prośba idzie po wysyłce według pola zapasowego. Kliknięcie otwiera formularz opinii z wybraną oceną; opinia dostaje „Zweryfikowany zakup” i trafia do moderacji (Opinie). Wysyłka raz na zamówienie, tylko produkty, których klient jeszcze nie ocenił. Działa w tym samym codziennym cronie co przypomnienia o kuracji.</p>
                 <form class="code-form" data-rr-form novalidate>
                   <label class="check code-form__wide"><input type="checkbox" name="enabled" /> Automat włączony</label>
-                  <label class="field">Ile dni po wysyłce<input class="input" type="number" name="daysAfter" min="3" max="60" /></label>
+                  <label class="field">Ile dni po doręczeniu<input class="input" type="number" name="daysAfterDelivery" min="1" max="60" /></label>
+                  <label class="field">Zapas: ile dni po wysyłce<span class="muted small">- gdy doręczenia nikt nie potwierdził</span><input class="input" type="number" name="daysAfter" min="3" max="60" /></label>
                   <label class="field">Maks. maili na uruchomienie<input class="input" type="number" name="maxPerRun" min="1" max="200" /></label>
                   <label class="check code-form__wide"><input type="checkbox" name="consentOnly" /> Tylko klienci ze zgodą marketingową <span class="muted small">(zalecane - prośba o opinię bywa uznawana za informację handlową)</span></label>
                   <div class="actions code-form__wide"><button class="btn btn--sm">Zapisz</button><button type="button" class="btn btn--outline btn--sm" data-rr-run>Wyślij teraz do osób z listy</button></div>
@@ -324,7 +325,7 @@ import '../../styles/admin.css';
               <div class="card">
                 <div class="card__head"><h2 class="card__title">Kto dostanie prośbę przy najbliższym uruchomieniu</h2></div>
                 <div class="actions" style="margin-bottom:10px"><button type="button" class="btn btn--outline btn--sm" data-rr-skip disabled>Usuń zaznaczone z listy</button><span class="muted small">Usunięte zamówienia nie dostaną prośby o opinię (w historii jako „pominięto”).</span></div>
-                <div class="table-wrap"><table class="table"><thead><tr><th class="cb"><input type="checkbox" data-rr-all aria-label="Zaznacz wszystkie" /></th><th>Zamówienie</th><th>E-mail</th><th>Wysłane</th><th>Produkty do oceny</th></tr></thead><tbody data-rr-list></tbody></table></div>
+                <div class="table-wrap"><table class="table"><thead><tr><th class="cb"><input type="checkbox" data-rr-all aria-label="Zaznacz wszystkie" /></th><th>Zamówienie</th><th>E-mail</th><th>Doręczone</th><th>Produkty do oceny</th></tr></thead><tbody data-rr-list></tbody></table></div>
               </div>
               <div class="card">
                 <div class="card__head"><h2 class="card__title">Ostatnio wysłane</h2></div>

@@ -90,7 +90,9 @@ export async function runInpostTracking(env: Env) {
       noted++;
     }
     if (DELIVERED.has(t.status)) {
-      await sb.update(`orders?id=eq.${o.id}`, { status: 'completed' }, 'id');
+      // Data doręczenia z InPostu; gdy jej nie ma albo nie da się sparsować - bieżąca chwila
+      const when = t.at && !isNaN(Date.parse(t.at)) ? new Date(t.at).toISOString() : new Date().toISOString();
+      await sb.update(`orders?id=eq.${o.id}`, { status: 'completed', delivered_at: when }, 'id');
       await sb.insert('order_events', { order_id: o.id, type: 'status_change', data: { from: 'shipped', to: 'completed', by: 'InPost - doręczone' } }, 'id').catch(() => {});
       delivered++;
     }

@@ -26,7 +26,7 @@ export const GET: APIRoute = async ({ request, locals }) => {
       settings, codes, candidates: candidates.slice(0, 100), total: candidates.length, history, cronReady: Boolean(env.CRON_SECRET && env.CRON_SECRET.length >= 24),
       reviews: {
         settings: rs, total: rc.length, history: rHistory,
-        candidates: rc.slice(0, 50).map((o) => ({ id: o.id, number: o.number, email: o.email, shipped_at: o.shipped_at, items: o.order_items.map((i) => i.name) })),
+        candidates: rc.slice(0, 50).map((o) => ({ id: o.id, number: o.number, email: o.email, shipped_at: o.shipped_at, delivered_at: o.delivered_at, items: o.order_items.map((i) => i.name) })),
         stats: { sentTotal: rHistory.filter((h: any) => h.code !== 'skip').length, verifiedReviews: rStats.length, pending: rStats.filter((r: any) => r.status === 'pending').length },
       },
     });
@@ -48,6 +48,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
       const n = (v: unknown, min: number, max: number, d: number) => { const x = Math.round(Number(v)); return Number.isFinite(x) ? Math.min(max, Math.max(min, x)) : d; };
       const value = {
         enabled: b.enabled === true,
+        daysAfterDelivery: n(b.daysAfterDelivery, 1, 60, REVIEW_REQUEST_DEFAULTS.daysAfterDelivery),
         daysAfter: n(b.daysAfter, 3, 60, REVIEW_REQUEST_DEFAULTS.daysAfter),
         consentOnly: b.consentOnly !== false,
         maxPerRun: n(b.maxPerRun, 1, 200, REVIEW_REQUEST_DEFAULTS.maxPerRun),

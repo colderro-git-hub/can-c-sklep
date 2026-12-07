@@ -8,9 +8,10 @@ import { reviewRequestHtml, htmlToText } from './email-templates';
 import { getSite } from './site-settings';
 
 export const REVIEW_REQUEST_DEFAULTS = {
-  enabled: false,     // wyłączony, dopóki nie włączysz w panelu
-  daysAfter: 10,      // ile dni po wysyłce
-  consentOnly: true,  // tylko klienci ze zgodą marketingową (bezpieczniej prawnie)
+  enabled: false,         // wyłączony, dopóki nie włączysz w panelu
+  daysAfterDelivery: 3,   // ile dni po DORĘCZENIU (gdy znamy datę odbioru z InPostu)
+  daysAfter: 10,          // zapas: ile dni po wysyłce, gdy doręczenia nikt nie potwierdził
+  consentOnly: true,      // tylko klienci ze zgodą marketingową (bezpieczniej prawnie)
   maxPerRun: 50,
 };
 export type ReviewRequestSettings = typeof REVIEW_REQUEST_DEFAULTS;
@@ -28,21 +29,38 @@ export async function verifyReviewToken(env: Env, orderId: string, productId: st
 }
 
 type Cand = {
-  id: string; number: number; email: string; customer_id: string; shipped_at: string;
+  id: string; number: number; email: string; customer_id: string; shipped_at: string; delivered_at: string | null;
   customers: { first_name: string | null; marketing_consent: boolean } | null;
   order_items: { product_id: string | null; name: string }[];
 };
 
-// Zamówienia wysłane X dni temu (okno 14 dni), bez wysłanej prośby, z produktami jeszcze nieocenionymi przez klienta
+// Kandydaci do prośby o opinię.
+// Priorytet: liczymy od FAKTYCZNEGO DORĘCZENIA (datę zna automat śledzenia InPostu).
+// Zamówienia bez potwierdzonego doręczenia - np. innym przewoźnikiem albo gdy śledzenie
+// milczało - lecą starą ścieżką, liczone od wysyłki, żeby nie wypaść z automatu na zawsze.
+const FIELDS = 'id,number,email,customer_id,shipped_at,delivered_at,lang,customers(first_name,marketing_consent),order_items(product_id,name)';
+
 export async function findReviewCandidates(env: Env, s: ReviewRequestSettings) {
   const sb = db(env);
-  const to = new Date(Date.now() - s.daysAfter * 864e5).toISOString();
-  const from = new Date(Date.now() - (s.daysAfter + 14) * 864e5).toISOString();
-  const rows = await sb.select<Cand>(
-    `orders?select=id,number,email,customer_id,shipped_at,lang,customers(first_name,marketing_consent),order_items(product_id,name)` +
-      `&status=in.(shipped,completed)&source=in.(shop,admin)&customer_id=not.is.null` +
-      `&shipped_at=gte.${encodeURIComponent(from)}&shipped_at=lte.${encodeURIComponent(to)}&order=shipped_at.asc&limit=500`,
-  );
+  const win = (days: number) => ({
+    to: new Date(Date.now() - days * 864e5).toISOString(),
+    from: new Date(Date.now() - (days + 14) * 864e5).toISOString(),
+  });
+  const base = `orders?select=${FIELDS}&status=in.(shipped,completed)&source=in.(shop,admin)&customer_id=not.is.null`;
+
+  const d = win(s.daysAfterDelivery);
+  const sh = win(s.daysAfter);
+  const [byDelivery, byShipping] = await Promise.all([
+    // 1) znamy datę odbioru - liczymy od niej
+    sb.select<Cand>(
+      `${base}&delivered_at=not.is.null&delivered_at=gte.${encodeURIComponent(d.from)}&delivered_at=lte.${encodeURIComponent(d.to)}&order=delivered_at.asc&limit=500`,
+    ),
+    // 2) brak potwierdzenia doręczenia - stara ścieżka od wysyłki
+    sb.select<Cand>(
+      `${base}&delivered_at=is.null&shipped_at=gte.${encodeURIComponent(sh.from)}&shipped_at=lte.${encodeURIComponent(sh.to)}&order=shipped_at.asc&limit=500`,
+    ),
+  ]);
+  const rows = [...byDelivery, ...byShipping];
   const list = rows.filter((r) => !s.consentOnly || r.customers?.marketing_consent);
   if (!list.length) return [];
   const ids = [...new Set(list.map((r) => r.customer_id))].join(',');

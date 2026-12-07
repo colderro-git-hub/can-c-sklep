@@ -9,7 +9,7 @@ $('[data-rr-form]').addEventListener('submit', async (e) => {
   const f = e.target as HTMLFormElement;
   const v = (n: string) => f.elements.namedItem(n) as HTMLInputElement;
   try {
-    await api('/api/admin/automaty', { action: 'reviews_save', enabled: v('enabled').checked, daysAfter: Number(v('daysAfter').value), maxPerRun: Number(v('maxPerRun').value), consentOnly: v('consentOnly').checked });
+    await api('/api/admin/automaty', { action: 'reviews_save', enabled: v('enabled').checked, daysAfterDelivery: Number(v('daysAfterDelivery').value), daysAfter: Number(v('daysAfter').value), maxPerRun: Number(v('maxPerRun').value), consentOnly: v('consentOnly').checked });
     toast('Zapisano ustawienia prośby o opinię.'); loadAutomations();
   } catch (err) { toast((err as Error).message, true); }
 });
