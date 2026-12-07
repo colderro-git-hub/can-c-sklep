@@ -229,7 +229,7 @@ export async function openProduct(id: string | null, push = true) {
     imgsEl.innerHTML = images.map((im, i) => `
       <div class="img-item">
         <img src="${esc(im.url)}" alt="" />
-        <input class="input sm" data-alt="${i}" value="${esc(im.alt)}" placeholder="opis zdjęcia (alt)" />
+        <input class="input input--sm input--num" data-alt="${i}" value="${esc(im.alt)}" placeholder="opis zdjęcia (alt)" />
         <div class="img-item__btns">
           <button type="button" class="icon-btn" data-up="${i}" aria-label="W górę" ${i === 0 ? 'disabled' : ''}><svg viewBox="0 0 24 24"><path d="m6 14 6-6 6 6" /></svg></button>
           <button type="button" class="icon-btn" data-down="${i}" aria-label="W dół" ${i === images.length - 1 ? 'disabled' : ''}><svg viewBox="0 0 24 24"><path d="m6 10 6 6 6-6" /></svg></button>
