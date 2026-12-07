@@ -2,6 +2,7 @@
 import { $, api, esc, pln } from './core';
 import { openOrder } from './orders';
 import { openThread } from './mail';
+import { zl_an, delta } from './analytics';
 
 // Przejście do zakładki (opcjonalnie z filtrem statusu zamówień albo folderem poczty)
 const go = (tab: string, then?: () => void) => {
@@ -14,10 +15,25 @@ const dni = (n: number) => (n <= 0 ? 'dziś' : n === 1 ? '1 dzień' : `${n} dni`
 export async function loadDashboard() {
   const box = $('[data-dash]');
   try {
-    const d = await api('/api/admin/pulpit');
+    const [d, an] = await Promise.all([
+      api('/api/admin/pulpit'),
+      api('/api/admin/analytics?range=30').catch(() => null),
+    ]);
     const todo = d.toShip.count + d.bank.count + d.mail.count + d.reviews.count + d.lowStock.length + d.errors.critical;
     $('[data-count-todo]').textContent = todo ? String(todo) : '';
-    $('[data-dash-today]').textContent = `Dziś: ${d.today.orders} ${d.today.orders === 1 ? 'opłacone zamówienie' : 'opłaconych zamówień'} · ${pln(d.today.revenue)}`;
+    const today = `Dziś: ${d.today.orders} ${d.today.orders === 1 ? 'opłacone zamówienie' : 'opłaconych zamówień'} · ${pln(d.today.revenue)}`;
+    // Pasek sprzedaży: skrót tego, co w Analityce, ale bez wyboru zakresu i w jednej karcie
+    const m = (label: string, value: string, sub = '') =>
+      `<span class="an__kpi"><span class="an__kpi_l">${label}</span><span class="an__kpi_v">${value}</span>${sub ? `<span class="an__kpi_d">${sub}</span>` : ''}</span>`;
+    const sales = an?.kpi ? `<section class="card ds-sales">
+      <div class="card__head"><h2 class="card__title">Sprzedaż - ostatnie 30 dni</h2><span class="muted small">${today}</span></div>
+      <div class="an__kpis">
+        ${m('Przychód', zl_an(an.kpi.revenue), delta(an.kpi.revenue, an.prev.revenue))}
+        ${m('Zamówienia', String(an.kpi.orders), delta(an.kpi.orders, an.prev.orders))}
+        ${m('Średnia wartość', zl_an(an.kpi.avgOrder))}
+        ${m('Konwersja', an.kpi.convRate + '%')}
+      </div>
+    </section>` : `<p class="dash__today">${today}</p>`;
 
     // Ikony w stylu panelu (obrys 1.5 px, jak Iconly Light w Metrix)
     const I: Record<string, string> = {
@@ -65,7 +81,7 @@ export async function loadDashboard() {
       d.lowStock.length && { title: 'Kończące się stany', more: () => go('products'), rows: d.lowStock.slice(0, 5).map((p: any) => row(esc(p.name), `alert przy ${p.alert} szt.`, `<span class="st ${p.stock <= 0 ? 'st--cancelled' : 'st--on_hold'}">${p.stock} szt.</span>`)).join('') },
     ].filter(Boolean) as { title: string; more: () => void; rows: string }[];
 
-    box.innerHTML = `<div class="ds-cards">${cards.map((c, i) => `<button type="button" class="ds-card ds-card--${c.tone}" data-dash-go="${i}">
+    box.innerHTML = sales + `<div class="ds-cards">${cards.map((c, i) => `<button type="button" class="ds-card ds-card--${c.tone}" data-dash-go="${i}">
         <span class="ds-card__top"><span class="ds-card__ico">${icon(c.key)}</span><span class="st ${PILL[c.tone][1]}">${PILL[c.tone][0]}</span></span>
         <span class="ds-card__label">${c.label}</span>
         <span class="ds-card__val">${c.n}</span>

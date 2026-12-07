@@ -326,7 +326,6 @@ textarea.input { height: auto; padding: 10px 14px; resize: vertical; }
 [data-page-form] .field { position: relative; }
 .sec-vis { font-size: 13px; }
 [data-page-form].is-off { opacity: .6; }
-[data-page-form].is-off .card__title::after { content: ' - wyłączona'; color: var(--muted); font-weight: 400; }
 .nl-ed { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
 .nl-ed__fs { border: 0; padding: 0; margin: 0; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
 .nl-ed__preview { position: sticky; top: 0; display: flex; flex-direction: column; gap: 8px; }
@@ -540,10 +539,13 @@ tr.flash td { background: var(--primary-a16) !important; transition: background 
 .faq-cms__form { padding: 0 16px 16px; display: flex; flex-direction: column; gap: 12px; }
 .faq-cms__check { align-self: flex-end; }
 
-/* Sekcje CMS w /strony jako akordeony */
-.pg-sec > summary { list-style: none; cursor: pointer; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
-.pg-sec > summary::-webkit-details-marker { display: none; }
-.pg-sec > summary:focus-visible { outline: 2px solid var(--primary); outline-offset: 4px; border-radius: var(--r-sm); }
-.pg-sec__chev { margin-left: auto; width: 20px; height: 20px; color: var(--ink-10); transition: transform .18s ease; }
-.pg-sec[open] > summary .pg-sec__chev { transform: rotate(180deg); }
-.pg-sec__body { display: flex; flex-direction: column; gap: 16px; padding-top: 16px; margin-top: 16px; border-top: 1px solid var(--line-soft); }
+/* Sekcje CMS w /strony - ten sam wzorzec co .seo-page w /seo */
+.pg-sec { gap: 0; }
+.pg-sec__sum { list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer; }
+.pg-sec__sum::-webkit-details-marker { display: none; }
+.pg-sec__name { display: flex; flex-direction: column; gap: 2px; }
+.pg-sec__pills { display: flex; align-items: center; gap: 6px; }
+.pg-sec__form { margin-top: 16px; }
+.pg-sec.is-off .pg-sec__name strong { color: var(--ink-10); }
+/* Pasek sprzedazy na Pulpicie - kompaktowa wersja bloku z Analityki */
+.ds-sales .an__kpis { gap: 20px 32px; }

@@ -96,18 +96,6 @@ export async function loadAnalytics() {
   const ship: Record<string,string> = { inpost_locker:'InPost Paczkomat', dpd:'Kurier' };
 
   anBody.innerHTML = `<div class="an__body">` + `
-    <!-- KPI -->
-    <div class="card">
-      <div class="card__head"><h2 class="card__title">Przychód i zamówienia</h2>${delta(kpi.revenue, prev.revenue)}</div>
-      <div class="an__kpis">
-        ${kpiCard('Przychód', zl_an(kpi.revenue), delta(kpi.revenue, prev.revenue))}
-        ${kpiCard('Zamówień opłaconych', kpi.orders, delta(kpi.orders, prev.orders))}
-        ${kpiCard('Średnia wartość', zl_an(kpi.avgOrder))}
-        ${kpiCard('Konwersja', kpi.convRate+'%')}
-        ${kpi.avgPayMin!==null ? kpiCard('Śr. czas do płatności', kpi.avgPayMin < 60 ? kpi.avgPayMin+'min' : Math.round(kpi.avgPayMin/60)+'h '+kpi.avgPayMin%60+'min') : ''}
-      </div>
-    </div>
-
     <!-- Wykres przychodu -->
     <div class="card">
       <div class="card__head"><h2 class="card__title">Przychód dzienny</h2></div>

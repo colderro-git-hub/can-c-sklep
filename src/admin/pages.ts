@@ -362,23 +362,21 @@ export function renderPageSections(page: string, rows: any[]) {
       .map(([fk, fSchema]: [string, any]) => fieldHtml(fk, fSchema, data[fk], data.__sizes?.[fk], en ? (plData[fk] ?? '') : undefined)).join('');
     const hidden = plData.__hidden === true;
     const missing = !rowMap[sec.key];
-    const enMiss = (() => { const n = enMissingCount(sec.schema, plData, enOf(sec.key)); return n ? ` <span class="en-miss" title="Pola bez tłumaczenia na angielski">Brak EN: ${n}</span>` : ''; })();
+    const enMiss = (() => { const n = enMissingCount(sec.schema, plData, enOf(sec.key)); return n ? `<span class="en-miss" title="Pola bez tłumaczenia na angielski">Brak EN: ${n}</span>` : ''; })();
     const visCtl = ALWAYS_ON.has(sec.key) || en ? '' : `<label class="check sec-vis"><input type="checkbox" name="__visible" ${hidden ? '' : 'checked'} /> Sekcja widoczna na stronie</label>`;
-    return `<form class="card${hidden ? ' is-off' : ''}" data-page-form="${esc(sec.key)}">
-      <details class="pg-sec"${idx === 0 ? ' open' : ''}>
-        <summary>
-          <h2 class="card__title">${esc(sec.label)}${enMiss}</h2>
-          <span class="actions">${hidden ? '<span class="pill">Ukryta</span>' : ''}${en ? '<span class="pill">EN</span>' : ''}${rowMap[sec.key]?.updated_at ? `<span class="muted small">Zmienione: ${date(rowMap[sec.key].updated_at)}</span>` : ''}</span>
-          <svg class="pg-sec__chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9.5 6 6 6-6" /></svg>
-        </summary>
-        <div class="pg-sec__body">
-          ${missing ? '<p class="err small">Tej sekcji nie ma jeszcze w bazie - uruchom najnowszy skrypt SQL z paczki (supabase/), inaczej zapis się nie uda.</p>' : ''}
-          ${visCtl}
-          ${fields}
-          <div class="actions"><button class="btn btn--sm">Zapisz sekcję</button></div>
-        </div>
-      </details>
-    </form>`;
+    const when = rowMap[sec.key]?.updated_at ? `Zmienione: ${date(rowMap[sec.key].updated_at)}` : 'Jeszcze nieedytowane';
+    return `<details class="card pg-sec${hidden ? ' is-off' : ''}"${idx === 0 ? ' open' : ''}>
+      <summary class="pg-sec__sum">
+        <span class="pg-sec__name"><strong>${esc(sec.label)}</strong><span class="muted small">${when}</span></span>
+        <span class="pg-sec__pills">${enMiss}${hidden ? '<span class="pill pill--warn" data-off-pill>Ukryta</span>' : ''}${en ? '<span class="pill">EN</span>' : ''}</span>
+      </summary>
+      <form class="stack pg-sec__form" data-page-form="${esc(sec.key)}">
+        ${missing ? '<p class="err small">Tej sekcji nie ma jeszcze w bazie - uruchom najnowszy skrypt SQL z paczki (supabase/), inaczej zapis się nie uda.</p>' : ''}
+        ${visCtl}
+        ${fields}
+        <div class="actions"><button class="btn btn--sm">Zapisz sekcję</button></div>
+      </form>
+    </details>`;
   }).join('');
 
   const saveSection = async (form: HTMLFormElement, msg?: string) => {
@@ -391,11 +389,19 @@ export function renderPageSections(page: string, rows: any[]) {
   };
   pagesList.querySelectorAll<HTMLFormElement>('[data-page-form]').forEach((form) => {
     // Przełącznik widoczności zapisuje sekcję od razu
+    const secCard = form.closest<HTMLElement>('.pg-sec');
+    const markOff = (off: boolean) => {
+      secCard?.classList.toggle('is-off', off);
+      const pills = secCard?.querySelector('.pg-sec__pills');
+      const had = pills?.querySelector('[data-off-pill]');
+      if (off && pills && !had) pills.insertAdjacentHTML('afterbegin', '<span class="pill pill--warn" data-off-pill>Ukryta</span>');
+      if (!off) had?.remove();
+    };
     form.querySelector<HTMLInputElement>('[name="__visible"]')?.addEventListener('change', async (e) => {
       const on = (e.target as HTMLInputElement).checked;
-      form.classList.toggle('is-off', !on);
+      markOff(!on);
       try { await saveSection(form, on ? 'Sekcja włączona.' : 'Sekcja wyłączona - nie pokazuje się na stronie.'); }
-      catch (err) { (e.target as HTMLInputElement).checked = !on; form.classList.toggle('is-off', on); toast((err as Error).message, true); }
+      catch (err) { (e.target as HTMLInputElement).checked = !on; markOff(on); toast((err as Error).message, true); }
     });
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
