@@ -1,5 +1,5 @@
 // Panel admina - moduł „seo” (wydzielony z admin/index.astro).
-import { $, api, esc, toast } from './core';
+import { $, api, esc, toast, ACC_CHEV } from './core';
 import { fileFrom, shrink } from './products';
 import { fillRobots } from './settings';
 import { fmtDate, loadRedirects } from './redirects';
@@ -67,15 +67,16 @@ export async function loadSeo() {
   const { seo, pages, limits } = seoData!;
   const pagesEn = seoData!.pagesEn || {};
   const enPath = (p: string) => (EN_PATHS[p] ?? '/en/');
-  list.innerHTML = pages.map((p) => {
+  list.innerHTML = '<div class="acc">' + pages.map((p) => {
     const o = seo.pages[p.path] || {};
     const own = Boolean(o.title || o.description || o.ogImage || o.title_en || o.description_en);
-    return `<details class="card seo-page" data-seo-path="${esc(p.path)}">
-      <summary class="seo-page__sum">
-        <span class="seo-page__name"><strong>${esc(p.label)}</strong><span class="muted small">${esc(p.path)}</span></span>
-        <span class="seo-page__pills">${o.noindex ? '<span class="pill pill--warn">Nie indeksuj</span>' : ''}<span class="pill ${own ? 'pill--ok' : ''}">${own ? 'Własne' : 'Domyślne'}</span></span>
+    return `<details class="acc__item" data-seo-path="${esc(p.path)}">
+      <summary class="acc__sum">${ACC_CHEV}
+        <span class="acc__title">${esc(p.label)}</span>
+        <span class="acc__meta">${esc(p.path)}</span>
+        <span class="acc__pills">${o.noindex ? '<span class="pill pill--warn">Nie indeksuj</span>' : ''}<span class="pill ${own ? 'pill--ok' : ''}">${own ? 'Własne' : 'Domyślne'}</span></span>
       </summary>
-      <form class="stack seo-page__form" novalidate>
+      <form class="acc__body" novalidate>
         <div class="seo-grid">
           <div class="stack">
             <label class="field">Tytuł strony (title) <span data-cnt-title></span><input class="input" name="title" maxlength="90" value="${esc(o.title || '')}" placeholder="${esc(p.title)}" /></label>
@@ -96,7 +97,7 @@ export async function loadSeo() {
         <div class="actions"><button class="btn btn--sm">Zapisz</button><a class="btn btn--outline btn--sm" href="${esc(p.path)}" target="_blank" rel="noopener">Otwórz stronę</a></div>
       </form>
     </details>`;
-  }).join('');
+  }).join('') + '</div>';
 
   list.querySelectorAll<HTMLElement>('[data-seo-path]').forEach((card) => {
     const path = card.dataset.seoPath!;
@@ -119,7 +120,7 @@ export async function loadSeo() {
       seoData!.seo = r.seo;
       const o = r.seo.pages[path] || {};
       const own = Boolean(o.title || o.description || o.ogImage || o.title_en || o.description_en);
-      card.querySelector('.seo-page__pills')!.innerHTML = `${o.noindex ? '<span class="pill pill--warn">Nie indeksuj</span>' : ''}<span class="pill ${own ? 'pill--ok' : ''}">${own ? 'Własne' : 'Domyślne'}</span>`;
+      card.querySelector('.acc__pills')!.innerHTML = `${o.noindex ? '<span class="pill pill--warn">Nie indeksuj</span>' : ''}<span class="pill ${own ? 'pill--ok' : ''}">${own ? 'Własne' : 'Domyślne'}</span>`;
       toast(msg);
     };
     form.addEventListener('submit', async (e) => {

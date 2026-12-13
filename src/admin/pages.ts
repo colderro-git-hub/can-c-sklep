@@ -1,5 +1,5 @@
 // Panel admina - moduł „pages” (wydzielony z admin/index.astro).
-import { $, api, date, esc, toast } from './core';
+import { $, api, date, esc, toast, ACC_CHEV } from './core';
 import { fileFrom, shrink } from './products';
 import { plToEn } from '../lib/i18n';
 
@@ -283,12 +283,12 @@ export function renderPageSections(page: string, rows: any[]) {
 
   if (page === 'faq' && en) {
     // FAQ po angielsku: tylko pytanie i odpowiedź (kategoria, kolejność, widoczność wspólne z PL)
-    pagesList.innerHTML = `<div class="faq-cms">
+    pagesList.innerHTML = `<div class="stack">
       <p class="muted small" style="margin:0">Wersja angielska pytań. Puste pola = pytanie po polsku. Kategorię, kolejność i widoczność zmieniasz w wersji PL.</p>
-      <div data-faq-list>
-        ${rows.map((r) => { const e = enOf(r.key); return `<details class="faq-cms__item" data-faq-key="${esc(r.key)}">
-          <summary class="faq-cms__q"><span class="faq-cms__label">${esc(e.q || r.data.q || '(bez pytania)')}</span>${e.q ? '<span class="pill pill--ok">EN</span>' : '<span class="en-miss">Brak EN</span>'}</summary>
-          <form class="faq-cms__form">
+      <div class="acc" data-faq-list>
+        ${rows.map((r) => { const e = enOf(r.key); return `<details class="acc__item" data-faq-key="${esc(r.key)}">
+          <summary class="acc__sum">${ACC_CHEV}<span class="acc__title">${esc(e.q || r.data.q || '(bez pytania)')}</span><span class="acc__pills">${e.q ? '<span class="pill pill--ok">EN</span>' : '<span class="en-miss">Brak EN</span>'}</span></summary>
+          <form class="acc__body">
             <label class="field">Question<span class="muted small pl-hint">PL: ${esc(r.data.q || '')}</span><input class="input" name="q" value="${esc(e.q || '')}" /></label>
             <label class="field">Answer <span class="muted small">(pusta linia = nowy akapit; {shippingTime} = czas wysyłki)</span><textarea class="input mono" name="a" rows="5">${esc(e.a || '')}</textarea></label>
             <div class="actions"><button class="btn btn--sm">Zapisz EN</button></div>
@@ -296,7 +296,7 @@ export function renderPageSections(page: string, rows: any[]) {
         </details>`; }).join('')}
       </div>
     </div>`;
-    pagesList.querySelectorAll<HTMLFormElement>('[data-faq-list] .faq-cms__form').forEach((form) => {
+    pagesList.querySelectorAll<HTMLFormElement>('[data-faq-list] form').forEach((form) => {
       const key = form.closest<HTMLElement>('[data-faq-key]')!.dataset.faqKey!;
       form.addEventListener('submit', async (e) => {
         e.preventDefault();
@@ -310,23 +310,22 @@ export function renderPageSections(page: string, rows: any[]) {
 
   if (page === 'faq') {
     const cats: Record<string, string> = { produkt: 'Produkt', stosowanie: 'Stosowanie', zamowienia: 'Zamówienia i dostawa', zwroty: 'Płatności i zwroty' };
-    pagesList.innerHTML = `<div class="faq-cms">
+    pagesList.innerHTML = `<div class="stack">
       <p class="muted small" style="margin:0">Edytuj pytania i odpowiedzi. Kolejność: mniejsza liczba = wyżej. Zmiany widoczne po zapisie (do minuty).</p>
-      <div data-faq-list>
-        ${rows.map((r) => `<details class="faq-cms__item" data-faq-key="${esc(r.key)}">
-          <summary class="faq-cms__q">
-            <span class="faq-cms__label">${esc(r.data.q || '(bez pytania)')}</span>${enOf(r.key).q ? '' : '<span class="en-miss">Brak EN</span>'}
-            <span class="pill">${esc(cats[r.data.cat] || r.data.cat || '')}</span>
-            ${r.data.home ? '<span class="pill pill--ok">Na głównej</span>' : ''}${r.data.__hidden ? '<span class="pill pill--warn">Ukryte</span>' : ''}
+      <div class="acc" data-faq-list>
+        ${rows.map((r) => `<details class="acc__item${r.data.__hidden ? ' is-off' : ''}" data-faq-key="${esc(r.key)}">
+          <summary class="acc__sum">${ACC_CHEV}
+            <span class="acc__title">${esc(r.data.q || '(bez pytania)')}</span>
+            <span class="acc__pills">${enOf(r.key).q ? '' : '<span class="en-miss">Brak EN</span>'}<span class="pill">${esc(cats[r.data.cat] || r.data.cat || '')}</span>${r.data.home ? '<span class="pill pill--ok">Na głównej</span>' : ''}${r.data.__hidden ? '<span class="pill pill--warn">Ukryte</span>' : ''}</span>
           </summary>
-          <form class="faq-cms__form">
+          <form class="acc__body">
             <div class="row2">
               <label class="field">Kategoria<select class="input" name="cat">${Object.entries(cats).map(([id, lbl]) => `<option value="${id}" ${r.data.cat===id?'selected':''}>${lbl}</option>`).join('')}</select></label>
-              <label class="check faq-cms__check"><input type="checkbox" name="home" ${r.data.home?'checked':''} /> Pokaż na stronie głównej</label>
+              <label class="check"><input type="checkbox" name="home" ${r.data.home?'checked':''} /> Pokaż na stronie głównej</label>
             </div>
             <div class="row2">
               <label class="field">Kolejność<input class="input" type="number" name="sort_order" value="${esc(r.sort_order ?? '')}" min="0" max="9999" /></label>
-              <label class="check faq-cms__check"><input type="checkbox" name="visible" ${r.data.__hidden ? '' : 'checked'} /> Pytanie widoczne</label>
+              <label class="check"><input type="checkbox" name="visible" ${r.data.__hidden ? '' : 'checked'} /> Pytanie widoczne</label>
             </div>
             <label class="field">Pytanie<input class="input" name="q" value="${esc(r.data.q||'')}" required /></label>
             <label class="field">Odpowiedź <span class="muted small">(pusta linia = nowy akapit; {shippingTime} = czas wysyłki)</span><textarea class="input mono" name="a" rows="5">${esc(r.data.a||'')}</textarea></label>
@@ -335,7 +334,7 @@ export function renderPageSections(page: string, rows: any[]) {
         </details>`).join('')}
       </div>
     </div>`;
-    pagesList.querySelectorAll<HTMLFormElement>('[data-faq-list] .faq-cms__form').forEach((form) => {
+    pagesList.querySelectorAll<HTMLFormElement>('[data-faq-list] form').forEach((form) => {
       const key = form.closest<HTMLElement>('[data-faq-key]')!.dataset.faqKey!;
       form.addEventListener('submit', async (e) => {
         e.preventDefault();
@@ -354,7 +353,8 @@ export function renderPageSections(page: string, rows: any[]) {
     return;
   }
 
-  pagesList.innerHTML = (en ? '<p class="muted small" style="margin:0 0 12px">Wersja angielska. Puste pole = tekst polski (podany pod etykietą). Widoczność sekcji, rozmiary tekstów i adresy linków są wspólne z wersją PL.</p>' : '') + meta.sections.map((sec: any, idx: number) => {
+  pagesList.innerHTML = (en ? '<p class="muted small" style="margin:0 0 12px">Wersja angielska. Puste pole = tekst polski (podany pod etykietą). Widoczność sekcji, rozmiary tekstów i adresy linków są wspólne z wersją PL.</p>' : '')
+    + '<div class="acc">' + meta.sections.map((sec: any, idx: number) => {
     const plData = rowMap[sec.key]?.data ?? {};
     const data = en ? enOf(sec.key) : plData;
     const fields = Object.entries(sec.schema)
@@ -365,19 +365,20 @@ export function renderPageSections(page: string, rows: any[]) {
     const enMiss = (() => { const n = enMissingCount(sec.schema, plData, enOf(sec.key)); return n ? `<span class="en-miss" title="Pola bez tłumaczenia na angielski">Brak EN: ${n}</span>` : ''; })();
     const visCtl = ALWAYS_ON.has(sec.key) || en ? '' : `<label class="check sec-vis"><input type="checkbox" name="__visible" ${hidden ? '' : 'checked'} /> Sekcja widoczna na stronie</label>`;
     const when = rowMap[sec.key]?.updated_at ? `Zmienione: ${date(rowMap[sec.key].updated_at)}` : 'Jeszcze nieedytowane';
-    return `<details class="card pg-sec${hidden ? ' is-off' : ''}"${idx === 0 ? ' open' : ''}>
-      <summary class="pg-sec__sum">
-        <span class="pg-sec__name"><strong>${esc(sec.label)}</strong><span class="muted small">${when}</span></span>
-        <span class="pg-sec__pills">${enMiss}${hidden ? '<span class="pill pill--warn" data-off-pill>Ukryta</span>' : ''}${en ? '<span class="pill">EN</span>' : ''}</span>
+    return `<details class="acc__item${hidden ? ' is-off' : ''}"${idx === 0 ? ' open' : ''} data-page-sec="${esc(sec.key)}">
+      <summary class="acc__sum">${ACC_CHEV}
+        <span class="acc__title">${esc(sec.label)}</span>
+        <span class="acc__meta">${when}</span>
+        <span class="acc__pills">${enMiss}${hidden ? '<span class="pill pill--warn" data-off-pill>Ukryta</span>' : ''}${en ? '<span class="pill">EN</span>' : ''}</span>
       </summary>
-      <form class="stack pg-sec__form" data-page-form="${esc(sec.key)}">
+      <form class="acc__body" data-page-form="${esc(sec.key)}">
         ${missing ? '<p class="err small">Tej sekcji nie ma jeszcze w bazie - uruchom najnowszy skrypt SQL z paczki (supabase/), inaczej zapis się nie uda.</p>' : ''}
         ${visCtl}
         ${fields}
         <div class="actions"><button class="btn btn--sm">Zapisz sekcję</button></div>
       </form>
     </details>`;
-  }).join('');
+  }).join('') + '</div>';
 
   const saveSection = async (form: HTMLFormElement, msg?: string) => {
     const key = form.dataset.pageForm!;
@@ -389,10 +390,10 @@ export function renderPageSections(page: string, rows: any[]) {
   };
   pagesList.querySelectorAll<HTMLFormElement>('[data-page-form]').forEach((form) => {
     // Przełącznik widoczności zapisuje sekcję od razu
-    const secCard = form.closest<HTMLElement>('.pg-sec');
+    const secCard = form.closest<HTMLElement>('.acc__item');
     const markOff = (off: boolean) => {
       secCard?.classList.toggle('is-off', off);
-      const pills = secCard?.querySelector('.pg-sec__pills');
+      const pills = secCard?.querySelector('.acc__pills');
       const had = pills?.querySelector('[data-off-pill]');
       if (off && pills && !had) pills.insertAdjacentHTML('afterbegin', '<span class="pill pill--warn" data-off-pill>Ukryta</span>');
       if (!off) had?.remove();
